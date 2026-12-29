@@ -1,0 +1,25 @@
+{
+  "name": "Cortex — Personal AI",
+  "short_name": "Cortex",
+  "description": "Zoli 24/7 proaktív iPhone AI asszisztense és reggeli briefingje.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090c14",
+  "theme_color": "#090c14",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

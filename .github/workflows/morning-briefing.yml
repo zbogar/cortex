@@ -1,0 +1,75 @@
+name: Morning Briefing & iOS Push
+
+on:
+  schedule:
+    # 08:30 CET (UTC+1). Note: during summer CEST (UTC+2) this runs at 09:30 CEST.
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+    inputs:
+      send_push:
+        description: "Send Web Push notification?"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  morning-briefing:
+    runs-on: ubuntu-latest
+    # Generous timeout to handle Render Free cold-start wakeup (~60s) + connector aggregation
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Morning Briefing job (with Render cold-start retry)
+        env:
+          # Mode A (recommended with Render Free): wakes /healthz and calls /api/cron/briefing
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+
+          # Mode B (standalone fallback with Supabase/Neon Postgres or PUSH_SUBSCRIPTION_JSON)
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_TIMEZONE: Europe/Amsterdam
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_SUBSCRIPTION_JSON: ${{ secrets.PUSH_SUBSCRIPTION_JSON }}
+
+          # Connectors
+          ICLOUD_EMAIL: ${{ secrets.ICLOUD_EMAIL }}
+          ICLOUD_APP_PASSWORD: ${{ secrets.ICLOUD_APP_PASSWORD }}
+          CANVAS_URL: ${{ secrets.CANVAS_URL }}
+          CANVAS_TOKEN: ${{ secrets.CANVAS_TOKEN }}
+          CANVAS_ICS_URL: ${{ secrets.CANVAS_ICS_URL }}
+          GITLAB_URL: ${{ secrets.GITLAB_URL }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_DEFAULT_PROJECT: ${{ secrets.GITLAB_DEFAULT_PROJECT }}
+          YAHOO_EMAIL: ${{ secrets.YAHOO_EMAIL }}
+          YAHOO_APP_PASSWORD: ${{ secrets.YAHOO_APP_PASSWORD }}
+          GMAIL_EMAIL: ${{ secrets.GMAIL_EMAIL }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          GMAIL_MAASTRICHT_LABEL: ${{ secrets.GMAIL_MAASTRICHT_LABEL }}
+          ENABLE_BANKING_APP_ID: ${{ secrets.ENABLE_BANKING_APP_ID }}
+          ENABLE_BANKING_PRIVATE_KEY_PEM: ${{ secrets.ENABLE_BANKING_PRIVATE_KEY_PEM }}
+          ENABLE_BANKING_SESSIONS_JSON: ${{ secrets.ENABLE_BANKING_SESSIONS_JSON }}
+        run: |
+          if [ "${{ inputs.send_push }}" = "false" ]; then
+            python scripts/run_briefing_job.py --mode auto --no-push
+          else
+            python scripts/run_briefing_job.py --mode auto
+          fi

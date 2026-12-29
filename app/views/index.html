@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090c14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cortex" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <title>Cortex — Personal AI</title>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- Cold-Start Waking Banner (Render Free ~30-60s wakeup) -->
+  <div id="cold-start-banner" class="cold-start-banner hidden" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>A szerver ébred (Render Free cold start, kb. 30–60 mp)…</span>
+  </div>
+
+  <!-- Lock / API Token Login Screen -->
+  <main id="login-screen" class="screen screen-center hidden">
+    <section class="glass-card login-card">
+      <div class="brand-mark">C</div>
+      <h1>Cortex</h1>
+      <p class="muted">Add meg az API tokent (vagy PIN-t) a személyes briefinghez.</p>
+      <form id="login-form" autocomplete="off">
+        <label class="sr-only" for="pin-input">API Token / PIN</label>
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="text"
+          placeholder="API Token / PIN"
+          required
+          autofocus
+        />
+        <details class="advanced-box">
+          <summary>Backend szerver URL (opcionális — Vercel/Render split)</summary>
+          <input
+            id="api-base-input"
+            type="text"
+            inputmode="url"
+            placeholder="https://cortex-backend.onrender.com (üresen = saját szerver)"
+          />
+        </details>
+        <button id="login-btn" type="submit" class="btn btn-primary full-width">
+          Belépés
+        </button>
+      </form>
+      <p id="login-error" class="error-text hidden" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- Authenticated PWA Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="mini-mark">C</span>
+        <div>
+          <div class="app-title">Cortex</div>
+          <div id="today-subtitle" class="app-subtitle">Személyes AI Asszisztens</div>
+        </div>
+      </div>
+      <button id="logout-btn" class="btn btn-ghost btn-sm" title="Kijelentkezés">Kilépés</button>
+    </header>
+
+    <main class="content">
+      <!-- Tab 1: Briefing (Phase 1 MVP) -->
+      <section id="tab-briefing" class="tab-panel">
+        <!-- Push & iOS Standalone Card -->
+        <article class="glass-card push-card">
+          <div class="card-header">
+            <div>
+              <h2>iPhone Push Értesítések</h2>
+              <p id="push-status-text" class="muted small">Állapot ellenőrzése…</p>
+            </div>
+            <span id="push-badge" class="pill pill-muted">…</span>
+          </div>
+
+          <!-- Shown automatically on iPhone Safari if NOT launched from Home Screen -->
+          <div id="ios-install-guide" class="callout hidden">
+            <strong>iOS Főképernyő mód szükséges:</strong>
+            <ol>
+              <li>Koppints lent a Safari <strong>Megosztás</strong> (Share) gombra.</li>
+              <li>Válaszd a <strong>Főképernyőhöz adás</strong> (Add to Home Screen) opciót.</li>
+              <li>Nyisd meg a <strong>Cortex</strong> ikont a főképernyőről, majd kapcsold be itt az értesítéseket!</li>
+            </ol>
+          </div>
+
+          <div class="btn-row">
+            <button id="enable-push-btn" class="btn btn-primary">
+              Értesítések bekapcsolása
+            </button>
+            <button id="test-push-btn" class="btn btn-secondary" disabled>
+              Teszt Push
+            </button>
+            <button id="disable-push-btn" class="btn btn-ghost hidden">
+              Kikapcsolás
+            </button>
+          </div>
+          <p id="push-feedback" class="feedback-text hidden"></p>
+        </article>
+
+        <!-- Morning Briefing Card -->
+        <article class="glass-card briefing-card">
+          <div class="card-header">
+            <div>
+              <h2 id="briefing-title">Reggeli Briefing</h2>
+              <p id="briefing-meta" class="muted small">Még nincs betöltve</p>
+            </div>
+            <button id="refresh-briefing-btn" class="btn btn-secondary btn-sm">
+              Frissítés
+            </button>
+          </div>
+          <div id="briefing-body" class="briefing-body">
+            <p class="muted">Koppints a <strong>Frissítés</strong> gombra az első reggeli briefing legenerálásához.</p>
+          </div>
+        </article>
+
+        <!-- Connector Health Card -->
+        <article class="glass-card">
+          <div class="card-header">
+            <h2>Bekötött adatforrások</h2>
+            <span id="devices-count-pill" class="pill pill-muted">0 eszköz</span>
+          </div>
+          <div id="connectors-grid" class="connectors-grid"></div>
+        </article>
+      </section>
+
+      <!-- Tab 2: Dashboard Preview (Phase 2) -->
+      <section id="tab-dashboard" class="tab-panel hidden">
+        <article class="glass-card">
+          <h2>Interaktív Dashboard — 2. Fázis</h2>
+          <p class="muted">
+            Ide érkeznek a következő fázisban az élő kártyák: színes iCloud naptár + gyors eseményfelvétel,
+            UM Canvas &amp; GitLab radar, valamint ING / Revolut / OTP egyenlegek és 1-koppintásos
+            <code>revolut.me/bogarz</code> QR generátor.
+          </p>
+        </article>
+      </section>
+
+      <!-- Tab 3: AI Chat Preview (Phase 3) -->
+      <section id="tab-chat" class="tab-panel hidden">
+        <article class="glass-card">
+          <h2>Gemini AI Chat — 3. Fázis</h2>
+          <p class="muted">
+            A 3. fázisban itt kérdezhetsz élőben a naptáradra, egyetemi határidőidre és banki költéseidre,
+            valamint jóváhagyás után új iCloud eseményeket és proaktív figyelőket is kezelhetsz.
+          </p>
+        </article>
+      </section>
+    </main>
+
+    <!-- iOS-style Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="Fő navigáció">
+      <button class="tab-btn active" data-tab="briefing">
+        <span class="tab-icon">☀️</span>
+        <span>Briefing</span>
+      </button>
+      <button class="tab-btn" data-tab="dashboard">
+        <span class="tab-icon">📊</span>
+        <span>Radar</span>
+      </button>
+      <button class="tab-btn" data-tab="chat">
+        <span class="tab-icon">✨</span>
+        <span>AI Chat</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/js/config.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

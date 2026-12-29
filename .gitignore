@@ -1,0 +1,35 @@
+# Secrets & credentials - NEVER commit!
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_sessions.json
+secrets/
+
+# Local runtime data & SQLite databases
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+dist/
+.next/
+.vercel/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
