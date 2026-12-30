@@ -979,6 +979,46 @@ select:focus-visible {
 }
 
 /* Inline Non-Overlapping Sync / Cold-Start Status Strip */
+.demo-login-wrap {
+  margin-top: var(--intra-md);
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--intra-sm);
+  margin: var(--intra-md) 0 var(--intra-sm);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+
+.demo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--intra-sm);
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--accent-soft);
+  border: 1px solid rgba(226, 135, 67, 0.45);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
 .cold-start-banner {
   display: flex;
   align-items: center;

@@ -53,6 +53,12 @@
           Unlock Cortex
         </button>
       </form>
+      <div id="demo-login-wrap" class="demo-login-wrap">
+        <div class="login-divider" aria-hidden="true"><span>OR EXPLORE PORTFOLIO</span></div>
+        <button id="demo-login-btn" type="button" class="btn btn-secondary full-width">
+          Try Interactive Demo (Read-Only)
+        </button>
+      </div>
       <p id="login-error" class="error-text hidden" role="alert" aria-live="polite"></p>
     </section>
   </main>
@@ -82,6 +88,12 @@
           <span class="lamp-item"><span class="lamp-dot"></span>AI</span>
         </div>
         <span id="telemetry-storage" class="tabular">SYNC…</span>
+      </div>
+
+      <!-- Demo Mode banner (visible only in Read-Only portfolio sandbox) -->
+      <div id="demo-mode-banner" class="demo-banner hidden" role="status">
+        <span>DEMO MODE · SANITIZED PORTFOLIO DATA</span>
+        <span class="pill pill-warn">READ-ONLY</span>
       </div>
 
       <!-- Inline non-overlapping sync / cold-start status strip -->

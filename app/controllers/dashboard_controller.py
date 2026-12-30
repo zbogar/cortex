@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
+from app.core.config import Settings, get_settings
 from app.core.security import AuthManager
 from app.models.dashboard import CalendarEventCreateRequest, PaymentQRRequest
 from app.services.dashboard_service import DashboardService
+from app.services.demo_service import DemoService
 
 
 class DashboardController:
@@ -17,9 +19,11 @@ class DashboardController:
         *,
         auth: AuthManager,
         dashboard_service: DashboardService,
+        demo_service: DemoService | None = None,
     ) -> None:
         self.auth = auth
         self.dashboard_service = dashboard_service
+        self.demo_service = demo_service or DemoService()
         self.router = APIRouter(
             prefix="/api/dashboard",
             tags=["dashboard"],
@@ -35,19 +39,37 @@ class DashboardController:
 
     def overview(
         self,
+        request: Request,
         days_ahead: int = Query(default=7, ge=1, le=30),
         bank_days_back: int = Query(default=7, ge=1, le=30),
+        settings: Settings = Depends(get_settings),
     ) -> dict[str, Any]:
+        if self.auth.get_auth_role(request, settings) == "demo":
+            return self.demo_service.get_dashboard_overview()
         return self.dashboard_service.get_overview(
             days_ahead=days_ahead,
             bank_days_back=bank_days_back,
         )
 
-    def calendars(self) -> dict[str, Any]:
+    def calendars(
+        self,
+        request: Request,
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        if self.auth.get_auth_role(request, settings) == "demo":
+            return {"calendars": self.demo_service.list_calendars()}
         return {"calendars": self.dashboard_service.list_calendars()}
 
-    def create_event(self, payload: CalendarEventCreateRequest) -> dict[str, Any]:
+    def create_event(
+        self,
+        payload: CalendarEventCreateRequest,
+        request: Request,
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
         try:
+            if self.auth.get_auth_role(request, settings) == "demo":
+                created = self.demo_service.simulate_calendar_create(payload)
+                return {"created": True, "simulated": True, "event": created}
             created = self.dashboard_service.create_calendar_event(payload)
             return {"created": True, "event": created}
         except ValueError as exc:
@@ -61,8 +83,15 @@ class DashboardController:
                 detail=str(exc),
             ) from exc
 
-    def payment_qr(self, payload: PaymentQRRequest) -> dict[str, Any]:
+    def payment_qr(
+        self,
+        payload: PaymentQRRequest,
+        request: Request,
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
         try:
+            if self.auth.get_auth_role(request, settings) == "demo":
+                return self.demo_service.generate_demo_payment_qr(payload)
             return self.dashboard_service.generate_payment_qr(payload)
         except ValueError as exc:
             raise HTTPException(

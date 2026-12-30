@@ -7,10 +7,13 @@ import hmac
 import secrets
 import time
 from collections import defaultdict, deque
+from typing import Literal
 
 from fastapi import Depends, HTTPException, Request, Response, status
 
 from app.core.config import Settings, get_settings
+
+AuthRole = Literal["owner", "demo"]
 
 
 class AuthManager:
@@ -36,36 +39,56 @@ class AuthManager:
         return hashlib.sha256(f"cortex-cookie-v1:{raw}".encode()).digest()
 
     def create_session_token(
-        self, settings: Settings, ttl_seconds: int = SESSION_TTL_SECONDS
+        self,
+        settings: Settings,
+        ttl_seconds: int = SESSION_TTL_SECONDS,
+        *,
+        role: AuthRole = "owner",
     ) -> str:
         if ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be a positive integer.")
+        if role not in ("owner", "demo"):
+            raise ValueError("role must be 'owner' or 'demo'.")
         expires = int(time.time()) + ttl_seconds
         nonce = secrets.token_hex(12)
-        payload = f"v1.{expires}.{nonce}"
+        payload = f"v2.{role}.{expires}.{nonce}" if role == "demo" else f"v1.{expires}.{nonce}"
         sig = hmac.new(
             self._signing_key(settings), payload.encode(), hashlib.sha256
         ).hexdigest()
         return f"{payload}.{sig}"
 
-    def verify_session_token(self, token: str | None, settings: Settings) -> bool:
+    def parse_session_role(self, token: str | None, settings: Settings) -> AuthRole | None:
         if not token or not (settings.app_secret_key or settings.effective_api_token):
-            return False
+            return None
         parts = token.split(".")
-        if len(parts) != 4 or parts[0] != "v1":
-            return False
-        version, exp_str, nonce, sig = parts
+        role: AuthRole
+        if len(parts) == 4 and parts[0] == "v1":
+            version, exp_str, nonce, sig = parts
+            role = "owner"
+            payload = f"{version}.{exp_str}.{nonce}"
+        elif len(parts) == 5 and parts[0] == "v2" and parts[1] in ("owner", "demo"):
+            version, raw_role, exp_str, nonce, sig = parts
+            role = "demo" if raw_role == "demo" else "owner"
+            payload = f"{version}.{raw_role}.{exp_str}.{nonce}"
+        else:
+            return None
         try:
             expires = int(exp_str)
         except ValueError:
-            return False
+            return None
         if expires <= 0 or expires < int(time.time()):
-            return False
-        payload = f"{version}.{exp_str}.{nonce}"
+            return None
         expected = hmac.new(
             self._signing_key(settings), payload.encode(), hashlib.sha256
         ).hexdigest()
-        return secrets.compare_digest(sig, expected)
+        if not secrets.compare_digest(sig, expected):
+            return None
+        if role == "demo" and not settings.demo_mode_enabled:
+            return None
+        return role
+
+    def verify_session_token(self, token: str | None, settings: Settings) -> bool:
+        return self.parse_session_role(token, settings) == "owner"
 
     @staticmethod
     def _is_https_request(request: Request | None) -> bool:
@@ -180,25 +203,54 @@ class AuthManager:
             )
         return secrets.compare_digest(candidate.strip(), expected)
 
-    def is_authenticated(self, request: Request, settings: Settings) -> bool:
+    def get_auth_role(self, request: Request, settings: Settings) -> AuthRole | None:
         bearer = self.extract_bearer(request)
         if bearer:
             expected_api = settings.effective_api_token
             if expected_api and secrets.compare_digest(bearer, expected_api):
-                return True
+                return "owner"
+            bearer_role = self.parse_session_role(bearer, settings)
+            if bearer_role is not None:
+                return bearer_role
         cookie_token = request.cookies.get(self.SESSION_COOKIE_NAME)
-        return self.verify_session_token(cookie_token, settings)
+        return self.parse_session_role(cookie_token, settings)
+
+    def is_authenticated(self, request: Request, settings: Settings) -> bool:
+        return self.get_auth_role(request, settings) is not None
+
+    def is_owner(self, request: Request, settings: Settings) -> bool:
+        return self.get_auth_role(request, settings) == "owner"
 
     def require_auth(
         self,
         request: Request,
         settings: Settings = Depends(get_settings),
-    ) -> None:
-        if not self.is_authenticated(request, settings):
+    ) -> AuthRole:
+        role = self.get_auth_role(request, settings)
+        if role is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid or missing Authorization Bearer token.",
                 headers={"WWW-Authenticate": "Bearer"},
+            )
+        return role
+
+    def require_owner(
+        self,
+        request: Request,
+        settings: Settings = Depends(get_settings),
+    ) -> None:
+        role = self.get_auth_role(request, settings)
+        if role is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or missing Authorization Bearer token.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if role != "owner":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This action is disabled in Read-Only Demo Mode.",
             )
 
     def require_cron_or_auth(
@@ -215,8 +267,14 @@ class AuthManager:
             and secrets.compare_digest(candidate, settings.cron_secret)
         ):
             return
-        if self.is_authenticated(request, settings):
+        role = self.get_auth_role(request, settings)
+        if role == "owner":
             return
+        if role == "demo":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Cron endpoints are disabled in Read-Only Demo Mode.",
+            )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid cron secret or API token.",

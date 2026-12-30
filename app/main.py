@@ -22,6 +22,7 @@ from app.core.security import AuthManager, auth_manager
 from app.services.briefing_service import BriefingService
 from app.services.chat_service import ChatService
 from app.services.dashboard_service import DashboardService
+from app.services.demo_service import DemoService
 from app.services.monitor_service import MonitorService
 from app.services.push_service import PushService
 
@@ -38,6 +39,7 @@ class CortexApplication:
         briefing_service: BriefingService | None = None,
         chat_service: ChatService | None = None,
         dashboard_service: DashboardService | None = None,
+        demo_service: DemoService | None = None,
         monitor_service: MonitorService | None = None,
         push_service: PushService | None = None,
         views_dir: Path = VIEWS_DIR,
@@ -46,6 +48,7 @@ class CortexApplication:
         self.briefing_service = briefing_service or BriefingService()
         self.chat_service = chat_service or ChatService()
         self.dashboard_service = dashboard_service or DashboardService()
+        self.demo_service = demo_service or DemoService()
         self.push_service = push_service or PushService()
         self.monitor_service = monitor_service or MonitorService(push_service=self.push_service)
         self.views_dir = views_dir
@@ -88,23 +91,30 @@ class CortexApplication:
             return response
 
         controllers = [
-            SystemController(auth=self.auth, repo_dep=self.repository_for),
+            SystemController(
+                auth=self.auth,
+                repo_dep=self.repository_for,
+                demo_service=self.demo_service,
+            ),
             AuthController(auth=self.auth),
             BriefingController(
                 auth=self.auth,
                 repo_dep=self.repository_for,
                 briefing_service=self.briefing_service,
                 push_service=self.push_service,
+                demo_service=self.demo_service,
             ),
             DashboardController(
                 auth=self.auth,
                 dashboard_service=self.dashboard_service,
+                demo_service=self.demo_service,
             ),
             ChatController(
                 auth=self.auth,
                 repo_dep=self.repository_for,
                 chat_service=self.chat_service,
                 monitor_service=self.monitor_service,
+                demo_service=self.demo_service,
             ),
             PushController(
                 auth=self.auth,

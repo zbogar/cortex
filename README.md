@@ -13,6 +13,8 @@ Cortex aggregates iCloud CalDAV calendars, Maastricht University Canvas deadline
 
 ## Mobile PWA Preview
 
+> **Interactive Read-Only Demo Mode:** Open the live app and tap **Try Interactive Demo (Read-Only)** on the login screen to explore every tab (Morning Briefing, Interactive Radar, Payment QR Generator, AI Chat & Approval Gate) using isolated, sanitized portfolio data — zero personal accounts, live DB rows, or API keys are ever touched.
+
 | Morning Briefing & Telemetry | Interactive Radar (Cal + Uni + Bank) | Gemini AI Chat & Approval Gate |
 | :---: | :---: | :---: |
 | ![Cortex Morning Briefing](docs/screenshots/briefing.png) | ![Cortex Interactive Radar](docs/screenshots/radar.png) | ![Cortex AI Chat & Approval Gate](docs/screenshots/chat.png) |

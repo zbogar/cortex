@@ -80,6 +80,7 @@ class Settings:
     vapid_subject: str
     gemini_api_key: str
     gemini_model: str
+    demo_mode_enabled: bool = True
 
     @property
     def effective_api_token(self) -> str:
@@ -113,6 +114,7 @@ class Settings:
             vapid_subject=ConfigLoader.get_str("VAPID_SUBJECT", "mailto:zozo@bogar.net"),
             gemini_api_key=ConfigLoader.get_str("GEMINI_API_KEY", ""),
             gemini_model=ConfigLoader.get_str("GEMINI_MODEL", "gemini-2.5-flash"),
+            demo_mode_enabled=ConfigLoader.get_bool("DEMO_MODE_ENABLED", True),
         )
 
 

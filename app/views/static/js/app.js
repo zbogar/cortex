@@ -15,6 +15,9 @@
   const pinInput = $("pin-input");
   const apiBaseInput = $("api-base-input");
   const loginBtn = $("login-btn");
+  const demoLoginWrap = $("demo-login-wrap");
+  const demoLoginBtn = $("demo-login-btn");
+  const demoModeBanner = $("demo-mode-banner");
   const loginError = $("login-error");
   const logoutBtn = $("logout-btn");
 
@@ -94,6 +97,9 @@
   let selectedCalendarFilter = "";
   let pendingEventPayload = null;
   let lastQrUrl = "";
+  let isDemoMode = false;
+  let demoChatMessages = [];
+  let demoPendingActions = [];
 
   // --- Token & API Base Helpers ---
 
@@ -361,6 +367,18 @@
   // --- Service Worker & Web Push ---
 
   async function initPushState() {
+    if (isDemoMode) {
+      iosInstallGuide.classList.add("hidden");
+      pushBadge.textContent = "Demo Mode";
+      pushBadge.className = "pill pill-warn";
+      pushStatusText.textContent =
+        "Web Push registration is disabled in Read-Only Demo Mode. Sign in as owner to manage iPhone push devices.";
+      enablePushBtn.disabled = true;
+      testPushBtn.disabled = true;
+      disablePushBtn.classList.add("hidden");
+      return;
+    }
+
     const ios = isIOS();
     const standalone = isStandaloneMode();
 
@@ -566,7 +584,12 @@
   async function loadStatus() {
     try {
       const st = await apiFetch("/api/status");
-      const dbLabel = st.storage_backend === "postgres" ? "PG" : "SQLITE";
+      const dbLabel =
+        st.storage_backend === "demo"
+          ? "DEMO"
+          : st.storage_backend === "postgres"
+            ? "PG"
+            : "SQLITE";
       const deviceWord = st.push_devices === 1 ? "device" : "devices";
       devicesCountPill.textContent = `${st.push_devices} ${deviceWord} • ${dbLabel}`;
 
@@ -997,7 +1020,17 @@
             body: JSON.stringify({ action_id: actionId, approved }),
           });
           showFeedback(chatFeedback, res.message || "Action resolved.");
-          await loadChatHistory();
+          if (isDemoMode) {
+            demoPendingActions = demoPendingActions.filter((a) => a.action_id !== actionId);
+            demoChatMessages.push({
+              role: "assistant",
+              content: res.message || "Action resolved.",
+              tools_used: approved ? ["create_calendar_event"] : [],
+            });
+            renderChatState(demoChatMessages, demoPendingActions);
+          } else {
+            await loadChatHistory();
+          }
         } catch (err) {
           showFeedback(chatFeedback, `Action error: ${err.message}`, true);
         }
@@ -1008,10 +1041,20 @@
   async function loadChatHistory() {
     try {
       const data = await apiFetch("/api/chat/history");
-      renderChatState(data.messages || [], data.pending_actions || []);
+      if (isDemoMode) {
+        demoChatMessages = listCopy(data.messages || []);
+        demoPendingActions = listCopy(data.pending_actions || []);
+        renderChatState(demoChatMessages, demoPendingActions);
+      } else {
+        renderChatState(data.messages || [], data.pending_actions || []);
+      }
     } catch (err) {
       showFeedback(chatFeedback, `Chat load error: ${err.message}`, true);
     }
+  }
+
+  function listCopy(arr) {
+    return Array.isArray(arr) ? arr.slice() : [];
   }
 
   function renderMonitorStatus(st) {
@@ -1065,12 +1108,18 @@
       chatSendBtn.disabled = true;
       chatSendBtn.textContent = "…";
       try {
-        await apiFetch("/api/chat/message", {
+        const res = await apiFetch("/api/chat/message", {
           method: "POST",
           body: JSON.stringify({ message: msg }),
         });
         chatInput.value = "";
-        await loadChatHistory();
+        if (isDemoMode) {
+          demoChatMessages.push({ role: "user", content: msg });
+          if (res.reply) demoChatMessages.push(res.reply);
+          renderChatState(demoChatMessages, demoPendingActions);
+        } else {
+          await loadChatHistory();
+        }
       } catch (err) {
         showFeedback(chatFeedback, `Chat error: ${err.message}`, true);
       } finally {
@@ -1092,6 +1141,8 @@
   if (chatClearBtn) {
     chatClearBtn.addEventListener("click", async () => {
       await apiFetch("/api/chat/history", { method: "DELETE" }).catch(() => {});
+      demoChatMessages = [];
+      demoPendingActions = [];
       renderChatState([], []);
     });
   }
@@ -1265,7 +1316,7 @@
       });
       saveToken(candidate);
       pinInput.value = "";
-      await bootstrapAuthenticated();
+      await bootstrapAuthenticated("owner");
     } catch (err) {
       showFeedback(loginError, err.message, true);
     } finally {
@@ -1273,9 +1324,36 @@
     }
   });
 
+  if (demoLoginBtn) {
+    demoLoginBtn.addEventListener("click", async () => {
+      loginError.classList.add("hidden");
+      demoLoginBtn.disabled = true;
+      if (apiBaseInput) {
+        saveApiBaseUrl(apiBaseInput.value);
+      }
+      try {
+        const res = await apiFetch("/api/auth/demo", {
+          method: "POST",
+          overrideToken: "",
+          body: JSON.stringify({}),
+        });
+        saveToken(res.demo_token || "");
+        await bootstrapAuthenticated("demo");
+      } catch (err) {
+        showFeedback(loginError, err.message, true);
+      } finally {
+        demoLoginBtn.disabled = false;
+      }
+    });
+  }
+
   logoutBtn.addEventListener("click", async () => {
     await apiFetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     saveToken("");
+    isDemoMode = false;
+    dashboardLoaded = false;
+    chatLoaded = false;
+    if (demoModeBanner) demoModeBanner.classList.add("hidden");
     showLogin();
   });
 
@@ -1292,7 +1370,16 @@
 
   // --- Bootstrap ---
 
-  async function bootstrapAuthenticated() {
+  async function bootstrapAuthenticated(mode = "owner") {
+    isDemoMode = mode === "demo";
+    dashboardLoaded = false;
+    chatLoaded = false;
+    if (demoModeBanner) {
+      demoModeBanner.classList.toggle("hidden", !isDemoMode);
+    }
+    if (logoutBtn) {
+      logoutBtn.textContent = isDemoMode ? "Exit Demo" : "Sign Out";
+    }
     showApp();
     const initialTab = (window.location.hash || "").replace(/^#/, "");
     if (initialTab && ["briefing", "dashboard", "chat"].includes(initialTab)) {
@@ -1304,8 +1391,11 @@
   async function init() {
     try {
       const me = await apiFetch("/api/auth/me");
+      if (demoLoginWrap) {
+        demoLoginWrap.classList.toggle("hidden", me.demo_enabled === false);
+      }
       if (me.authenticated) {
-        await bootstrapAuthenticated();
+        await bootstrapAuthenticated(me.mode || "owner");
       } else {
         showLogin(
           me.auth_configured

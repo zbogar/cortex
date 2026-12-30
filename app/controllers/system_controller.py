@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.core.config import Settings, get_settings
 from app.core.database import CortexRepository
@@ -17,6 +17,7 @@ from app.services.connectors import (
     ICloudCalendarConnector,
     MailSyncConnector,
 )
+from app.services.demo_service import DemoService
 
 
 class SystemController:
@@ -25,9 +26,11 @@ class SystemController:
         *,
         auth: AuthManager,
         repo_dep: Callable[..., CortexRepository],
+        demo_service: DemoService | None = None,
     ) -> None:
         self.auth = auth
         self.repo_dep = repo_dep
+        self.demo_service = demo_service or DemoService()
         self.icloud = ICloudCalendarConnector()
         self.canvas = CanvasUMConnector()
         self.gitlab = GitLabUMConnector()
@@ -52,12 +55,19 @@ class SystemController:
             "storage": "postgres" if settings.uses_postgres else "sqlite",
         }
 
-    def status(self, settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    def status(
+        self,
+        request: Request,
+        settings: Settings = Depends(get_settings),
+    ) -> dict[str, Any]:
+        if self.auth.get_auth_role(request, settings) == "demo":
+            return self.demo_service.get_status()
         repo = self.repo_dep(settings)
         return {
             "app_name": settings.app_name,
             "timezone": settings.app_timezone,
             "storage_backend": repo.backend_type,
+            "demo_mode": False,
             "vapid_configured": bool(settings.vapid_public_key and settings.vapid_private_key),
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,

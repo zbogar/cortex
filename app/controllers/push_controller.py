@@ -28,7 +28,7 @@ class PushController:
         self.router = APIRouter(
             prefix="/api/push",
             tags=["push"],
-            dependencies=[Depends(self.auth.require_auth)],
+            dependencies=[Depends(self.auth.require_owner)],
         )
         self._register_routes()
 
