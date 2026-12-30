@@ -18,7 +18,7 @@ class MailSyncConnector(BaseConnector):
     source_name = "mail_sync"
     cli_tools_env_file = ".yahoo_mail.env"
     default_env: ClassVar[dict[str, str]] = {
-        "YAHOO_EMAIL": "zozo@bogar.net",
+        "YAHOO_EMAIL": "",
         "YAHOO_APP_PASSWORD": "",
         "YAHOO_IMAP_HOST": "imap.mail.yahoo.com",
         "YAHOO_IMAP_PORT": "993",

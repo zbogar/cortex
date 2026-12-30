@@ -100,7 +100,14 @@ def main() -> None:
         if mode == "trigger"
         else run_standalone(send_push=not args.no_push)
     )
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    # Redact sensitive alert details so public GitHub Actions logs only expose aggregate counts
+    safe_summary = {
+        "checked_at": result.get("checked_at"),
+        "baseline_initialized": result.get("baseline_initialized"),
+        "changes_count": result.get("changes_count", 0),
+        "push_sent": result.get("push_sent", False),
+    }
+    print(json.dumps(safe_summary, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ services:
       - key: VAPID_PRIVATE_KEY
         sync: false
       - key: VAPID_SUBJECT
-        value: "mailto:zozo@bogar.net"
+        value: "mailto:you@example.com"
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL

@@ -163,7 +163,7 @@ class DashboardService:
                 "accounts": bank_data.get("accounts", []),
                 "recent_transactions": txs,
                 "weekly_spending": self._compute_weekly_spending(txs),
-                "revolut_tag": bank_cfg.get("REVOLUT_TAG", "bogarz"),
+                "revolut_tag": bank_cfg.get("REVOLUT_TAG", ""),
                 "sepa_ready": bool(
                     bank_cfg.get("DEFAULT_NAME") and bank_cfg.get("DEFAULT_EUR_IBAN")
                 ),

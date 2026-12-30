@@ -69,7 +69,7 @@ class PushService:
                 subscription_info=sub_info,
                 data=json.dumps(payload, ensure_ascii=False),
                 vapid_private_key=self.normalize_private_key(vapid_private_key),
-                vapid_claims={"sub": vapid_subject or "mailto:zozo@bogar.net"},
+                vapid_claims={"sub": vapid_subject or "mailto:you@example.com"},
                 ttl=ttl,
             )
             return True, getattr(resp, "status_code", 201), "ok"

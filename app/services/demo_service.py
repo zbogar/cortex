@@ -32,6 +32,7 @@ class DemoService:
             "gemini_configured": True,
             "gemini_model": "demo-sandbox",
             "push_devices": 1,
+            "revolut_tag": self.DEMO_REVOLUT_TAG,
             "connectors": {
                 "icloud_calendar": True,
                 "canvas_um": True,

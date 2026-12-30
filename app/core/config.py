@@ -111,7 +111,7 @@ class Settings:
             cli_tools_dir=ConfigLoader.get_str("CLI_TOOLS_DIR", ""),
             vapid_public_key=ConfigLoader.get_str("VAPID_PUBLIC_KEY", ""),
             vapid_private_key=ConfigLoader.get_str("VAPID_PRIVATE_KEY", ""),
-            vapid_subject=ConfigLoader.get_str("VAPID_SUBJECT", "mailto:zozo@bogar.net"),
+            vapid_subject=ConfigLoader.get_str("VAPID_SUBJECT", "mailto:you@example.com"),
             gemini_api_key=ConfigLoader.get_str("GEMINI_API_KEY", ""),
             gemini_model=ConfigLoader.get_str("GEMINI_MODEL", "gemini-2.5-flash"),
             demo_mode_enabled=ConfigLoader.get_bool("DEMO_MODE_ENABLED", True),

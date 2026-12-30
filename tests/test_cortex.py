@@ -41,6 +41,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("VAPID_PUBLIC_KEY", keys["public_key"])
     monkeypatch.setenv("VAPID_PRIVATE_KEY", keys["private_key"])
     monkeypatch.setenv("VAPID_SUBJECT", "mailto:test@example.com")
+    monkeypatch.setenv("REVOLUT_TAG", "testuser")
     monkeypatch.setenv("CLI_TOOLS_DIR", "")
     for var in (
         "GEMINI_API_KEY",
@@ -394,7 +395,7 @@ def test_phase2_approval_gated_calendar_creation_and_payment_qr(client: TestClie
     )
     assert qr_res.status_code == 200
     qr_body = qr_res.json()
-    assert qr_body["url"] == "https://revolut.me/bogarz/eur15.5/Lunch"
+    assert qr_body["url"] == "https://revolut.me/testuser/eur15.5/Lunch"
     assert qr_body["qr_data_url"].startswith("data:image/png;base64,")
 
 
@@ -410,7 +411,7 @@ def test_phase3_chat_history_fallback_and_approval_gate(client: TestClient) -> N
     )
     assert res.status_code == 200
     body = res.json()
-    assert "revolut.me/bogarz/eur12.5" in body["reply"]["content"]
+    assert "revolut.me/testuser/eur12.5" in body["reply"]["content"]
     assert "create_payment_link" in body["reply"]["tools_used"]
 
     # History persisted

@@ -23,7 +23,7 @@ A zero-cost, credit-card-free, 24/7 proactive personal AI assistant for iPhone b
 ## Phase 2 — Interactive Dashboard Cards (DONE)
 - [x] **Today & Upcoming (iCloud Calendar):** color-coded calendar tags, filter pills, approval-gated "+ New Event" creation form (`confirmed=true` enforced).
 - [x] **University Radar (UM Canvas + `label:Maastricht` + GitLab):** upcoming deadlines, fresh announcements, unread email digest, `project-1-1` open issues.
-- [x] **Finances (Enable Banking — Read-Only):** ING (NL) + Revolut + OTP (HU) balances, 7-day spending totals & recent transactions, 1-tap `revolut.me/bogarz` payment link & QR code generator (+ SEPA QR support).
+- [x] **Finances (Enable Banking — Read-Only):** ING (NL) + Revolut + OTP (HU) balances, 7-day spending totals & recent transactions, 1-tap `revolut.me` payment link & QR code generator (+ SEPA QR support).
 
 ## Phase 3 — Built-in Gemini AI Chat & Proactive Monitors (DONE)
 - [x] **AI Chat Tab:** Gemini function calling (`ChatService` + `ChatController`) over live iCloud Calendar, UM Canvas, GitLab, Mail, and Read-Only Banking, with server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) and offline intent fallback.

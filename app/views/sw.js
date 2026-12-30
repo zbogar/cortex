@@ -1,6 +1,6 @@
 /* Cortex Service Worker — App Shell Cache + iOS 16.4+ Native Web Push */
 
-const CACHE_NAME = "cortex-shell-v12";
+const CACHE_NAME = "cortex-shell-v13";
 const SHELL_ASSETS = [
   "/",
   "/static/css/styles.css",

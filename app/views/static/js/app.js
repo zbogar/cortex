@@ -35,6 +35,8 @@
   const briefingBody = $("briefing-body");
   const refreshBriefingBtn = $("refresh-briefing-btn");
   const connectorsGrid = $("connectors-grid");
+  const revolutQuickChip = $("revolut-quick-chip");
+  const revolutFinPill = $("revolut-fin-pill");
   const devicesCountPill = $("devices-count-pill");
   const telemetryLamps = $("telemetry-lamps");
   const telemetryStorage = $("telemetry-storage");
@@ -613,13 +615,28 @@
           .join("");
       }
 
+      const revTag = String(st.revolut_tag || "").trim().replace(/^@/, "");
+      const revUrl = revTag ? `https://revolut.me/${encodeURIComponent(revTag)}` : "";
+      if (revolutQuickChip) {
+        if (revUrl) {
+          revolutQuickChip.href = revUrl;
+          revolutQuickChip.textContent = `revolut.me/${revTag} ↗`;
+          revolutQuickChip.classList.remove("hidden");
+        } else {
+          revolutQuickChip.classList.add("hidden");
+        }
+      }
+      if (revolutFinPill && revUrl) {
+        revolutFinPill.href = revUrl;
+      }
+
       const labels = [
         ["iCloud Calendar", st.connectors.icloud_calendar, "https://www.icloud.com/calendar/"],
         ["UM Canvas", st.connectors.canvas_um, "https://canvas.maastrichtuniversity.nl/"],
         ["UM GitLab", st.connectors.gitlab_um, "https://gitlab.maastrichtuniversity.nl/"],
         ["Yahoo Mail", st.connectors.yahoo_mail, "https://mail.yahoo.com/"],
         ["Gmail UM", st.connectors.gmail_maastricht, "https://mail.google.com/mail/u/0/#label/Maastricht"],
-        ["Enable Banking", st.connectors.banking_eb, "https://revolut.me/bogarz"],
+        ["Enable Banking", st.connectors.banking_eb, revUrl],
         ["Gemini AI", st.gemini_configured, ""],
         ["VAPID Push", st.vapid_configured, ""],
       ];
@@ -852,7 +869,11 @@
   function renderDashboardFinances(fin) {
     if (!fin) return;
     if (fin.revolut_tag) {
-      dashFinMeta.textContent = `Enable Banking (Read-Only) • revolut.me/${fin.revolut_tag}`;
+      const tag = String(fin.revolut_tag).trim().replace(/^@/, "");
+      dashFinMeta.textContent = `Enable Banking (Read-Only) • revolut.me/${tag}`;
+      if (revolutFinPill && tag) {
+        revolutFinPill.href = `https://revolut.me/${encodeURIComponent(tag)}`;
+      }
     }
 
     if (fin.status === "unconfigured") {

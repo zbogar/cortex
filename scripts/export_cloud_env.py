@@ -35,7 +35,7 @@ def build_cloud_env() -> dict[str, str]:
         "DATABASE_URL": os.environ.get("DATABASE_URL", ""),
         "VAPID_PUBLIC_KEY": os.environ.get("VAPID_PUBLIC_KEY", ""),
         "VAPID_PRIVATE_KEY": os.environ.get("VAPID_PRIVATE_KEY", ""),
-        "VAPID_SUBJECT": os.environ.get("VAPID_SUBJECT", "mailto:zozo@bogar.net"),
+        "VAPID_SUBJECT": os.environ.get("VAPID_SUBJECT", "mailto:you@example.com"),
         "GEMINI_API_KEY": os.environ.get("GEMINI_API_KEY", ""),
         "GEMINI_MODEL": os.environ.get("GEMINI_MODEL", "gemini-2.5-flash"),
     }

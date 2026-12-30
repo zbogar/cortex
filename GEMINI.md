@@ -20,7 +20,7 @@ Zoli's zero-cost, credit-card-free, 24/7 proactive **iPhone PWA + Python Cloud A
   - `DashboardService` (`app/services/dashboard_service.py`) + `DashboardController` (`app/controllers/dashboard_controller.py`, `/api/dashboard/*`) + `app/models/dashboard.py`.
   - Color-coded iCloud Calendar + filter pills + approval-gated "+ New Event" (`confirmed=true` enforced in backend & UI).
   - University Radar (UM Canvas deadlines & announcements, UM GitLab open issues, unread Maastricht/Gmail/Yahoo mail).
-  - Read-Only Finances (ING / Revolut / OTP balances, 7-day spending totals, recent transactions, 1-tap `revolut.me/bogarz` & SEPA QR generator).
+  - Read-Only Finances (ING / Revolut / OTP balances, 7-day spending totals, recent transactions, 1-tap `revolut.me` & SEPA QR generator).
 - **Phase 3 (Gemini AI Chat & Proactive Monitors) — DONE (11/11 tests passing):**
   - `ChatService` (`app/services/chat_service.py`) + `MonitorService` (`app/services/monitor_service.py`) + `ChatController` (`app/controllers/chat_controller.py`, `/api/chat/*`, `/api/monitors/*`, `/api/cron/monitor`) + `app/models/chat.py`.
   - Gemini function calling over live connectors + strict server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) + offline intent fallback when `GEMINI_API_KEY` is unset.

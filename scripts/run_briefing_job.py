@@ -202,7 +202,16 @@ def main() -> None:
     else:
         result = run_standalone(send_push=not args.no_push)
 
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    # Redact briefing content and push endpoint details for public GitHub Actions logs
+    push_res = result.get("push_result") or {}
+    safe_summary = {
+        "briefing_id": result.get("briefing_id"),
+        "date_key": result.get("date_key"),
+        "model_used": result.get("model_used"),
+        "storage_backend": result.get("storage_backend"),
+        "push_sent": push_res.get("sent", 0) if isinstance(push_res, dict) else 0,
+    }
+    print(json.dumps(safe_summary, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

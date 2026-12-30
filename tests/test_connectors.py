@@ -258,9 +258,9 @@ def test_mail_sync_connector_yahoo_and_gmail_imap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("CLI_TOOLS_DIR", "")
-    monkeypatch.setenv("YAHOO_EMAIL", "zozo@bogar.net")
+    monkeypatch.setenv("YAHOO_EMAIL", "user@example.com")
     monkeypatch.setenv("YAHOO_APP_PASSWORD", "yahoo-pass")
-    monkeypatch.setenv("GMAIL_EMAIL", "zozobogar@gmail.com")
+    monkeypatch.setenv("GMAIL_EMAIL", "student@example.com")
     monkeypatch.setenv("GMAIL_APP_PASSWORD", "gmail-pass")
     monkeypatch.setenv("GMAIL_MAASTRICHT_LABEL", "Maastricht")
 

@@ -72,6 +72,7 @@ class SystemController:
             "gemini_configured": bool(settings.gemini_api_key),
             "gemini_model": settings.gemini_model,
             "push_devices": repo.count_subscriptions(),
+            "revolut_tag": self.banking.load_config().get("REVOLUT_TAG", ""),
             "connectors": {
                 "icloud_calendar": self.icloud.is_configured(),
                 "canvas_um": self.canvas.is_configured(),
