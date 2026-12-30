@@ -292,7 +292,7 @@
     }, 10000);
 
     const controller = new AbortController();
-    const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 35000;
+    const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 65000;
     const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
@@ -1109,12 +1109,11 @@
             ? `Detected ${res.changes_count} new change(s)!`
             : "No new changes detected.";
         showFeedback(monitorFeedback, msg);
-        await loadMonitorStatus();
       } catch (err) {
         showFeedback(monitorFeedback, `Check error: ${err.message}`, true);
       } finally {
         monitorRunBtn.disabled = false;
-        monitorRunBtn.textContent = "Check Now";
+        await loadMonitorStatus();
       }
     });
   }

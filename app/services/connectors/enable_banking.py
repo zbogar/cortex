@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -144,40 +145,89 @@ class EnableBankingConnector(BaseConnector):
             body = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"Enable Banking HTTP {exc.code}: {body[:350]}") from exc
 
+    def _fetch_account_balance(self, c: dict[str, str], acc: dict[str, Any]) -> dict[str, Any]:
+        uid = acc.get("uid", "")
+        entry: dict[str, Any] = {
+            "uid": uid,
+            "bank": acc.get("bank", ""),
+            "country": acc.get("country", ""),
+            "iban": acc.get("iban", ""),
+            "name": acc.get("name", ""),
+            "currency": acc.get("currency", ""),
+            "valid_until": acc.get("valid_until", ""),
+            "balances": [],
+            "error": "",
+        }
+        try:
+            data = self._eb_get(c, f"/accounts/{urllib.parse.quote(uid, safe='')}/balances")
+            for b in data.get("balances") or []:
+                amt = b.get("balance_amount") or {}
+                entry["balances"].append(
+                    {
+                        "type": b.get("balance_type", "balance"),
+                        "amount": amt.get("amount"),
+                        "currency": amt.get("currency") or acc.get("currency", ""),
+                        "reference_date": b.get("reference_date") or "",
+                    }
+                )
+        except Exception as exc:
+            entry["error"] = str(exc)
+        return entry
+
     def get_balances(self, cfg: dict[str, str] | None = None) -> list[dict[str, Any]]:
         c = cfg or self.load_config()
-        results: list[dict[str, Any]] = []
-        for acc in self.load_sessions(c):
-            uid = acc.get("uid", "")
-            if not uid:
-                continue
-            entry: dict[str, Any] = {
-                "uid": uid,
-                "bank": acc.get("bank", ""),
-                "country": acc.get("country", ""),
-                "iban": acc.get("iban", ""),
-                "name": acc.get("name", ""),
-                "currency": acc.get("currency", ""),
-                "valid_until": acc.get("valid_until", ""),
-                "balances": [],
-                "error": "",
-            }
-            try:
-                data = self._eb_get(c, f"/accounts/{urllib.parse.quote(uid, safe='')}/balances")
-                for b in data.get("balances") or []:
-                    amt = b.get("balance_amount") or {}
-                    entry["balances"].append(
-                        {
-                            "type": b.get("balance_type", "balance"),
-                            "amount": amt.get("amount"),
-                            "currency": amt.get("currency") or acc.get("currency", ""),
-                            "reference_date": b.get("reference_date") or "",
-                        }
-                    )
-            except Exception as exc:
-                entry["error"] = str(exc)
-            results.append(entry)
-        return results
+        accounts = [acc for acc in self.load_sessions(c) if acc.get("uid")]
+        if not accounts:
+            return []
+        if len(accounts) == 1:
+            return [self._fetch_account_balance(c, accounts[0])]
+        with ThreadPoolExecutor(max_workers=min(8, len(accounts))) as pool:
+            return list(pool.map(lambda acc: self._fetch_account_balance(c, acc), accounts))
+
+    def _fetch_account_transactions(
+        self, c: dict[str, str], acc: dict[str, Any], date_from: str
+    ) -> list[dict[str, Any]]:
+        uid = acc.get("uid", "")
+        rows: list[dict[str, Any]] = []
+        try:
+            data = self._eb_get(
+                c,
+                f"/accounts/{urllib.parse.quote(uid, safe='')}/transactions",
+                params={"date_from": date_from},
+            )
+            for tx in data.get("transactions") or []:
+                amt_obj = tx.get("transaction_amount") or {}
+                amt_str = str(amt_obj.get("amount", "0"))
+                curr = amt_obj.get("currency", acc.get("currency", ""))
+                indicator = tx.get("credit_debit_indicator", "")
+                sign = (
+                    "-"
+                    if indicator == "DBIT" and not amt_str.startswith("-")
+                    else ("+" if indicator == "CRDT" else "")
+                )
+                dt = (
+                    tx.get("booking_date")
+                    or tx.get("value_date")
+                    or tx.get("transaction_date")
+                    or ""
+                )
+                creditor = (tx.get("creditor") or {}).get("name", "")
+                debtor = (tx.get("debtor") or {}).get("name", "")
+                counterparty = creditor if indicator == "DBIT" else (debtor or creditor)
+                rem = " | ".join(tx.get("remittance_information") or [])
+                rows.append(
+                    {
+                        "date": dt,
+                        "bank": acc.get("bank", ""),
+                        "amount": f"{sign}{amt_str}",
+                        "currency": curr,
+                        "counterparty": counterparty or "(unknown)",
+                        "note": rem[:140],
+                    }
+                )
+        except Exception:
+            return []
+        return rows
 
     def get_recent_transactions(
         self, days_back: int = 7, limit: int = 20, cfg: dict[str, str] | None = None
@@ -186,49 +236,16 @@ class EnableBankingConnector(BaseConnector):
         date_from = (
             datetime.date.today() - datetime.timedelta(days=max(1, int(days_back)))
         ).isoformat()
+        accounts = [acc for acc in self.load_sessions(c) if acc.get("uid")]
         rows: list[dict[str, Any]] = []
-        for acc in self.load_sessions(c):
-            uid = acc.get("uid", "")
-            if not uid:
-                continue
-            try:
-                data = self._eb_get(
-                    c,
-                    f"/accounts/{urllib.parse.quote(uid, safe='')}/transactions",
-                    params={"date_from": date_from},
-                )
-                for tx in data.get("transactions") or []:
-                    amt_obj = tx.get("transaction_amount") or {}
-                    amt_str = str(amt_obj.get("amount", "0"))
-                    curr = amt_obj.get("currency", acc.get("currency", ""))
-                    indicator = tx.get("credit_debit_indicator", "")
-                    sign = (
-                        "-"
-                        if indicator == "DBIT" and not amt_str.startswith("-")
-                        else ("+" if indicator == "CRDT" else "")
-                    )
-                    dt = (
-                        tx.get("booking_date")
-                        or tx.get("value_date")
-                        or tx.get("transaction_date")
-                        or ""
-                    )
-                    creditor = (tx.get("creditor") or {}).get("name", "")
-                    debtor = (tx.get("debtor") or {}).get("name", "")
-                    counterparty = creditor if indicator == "DBIT" else (debtor or creditor)
-                    rem = " | ".join(tx.get("remittance_information") or [])
-                    rows.append(
-                        {
-                            "date": dt,
-                            "bank": acc.get("bank", ""),
-                            "amount": f"{sign}{amt_str}",
-                            "currency": curr,
-                            "counterparty": counterparty or "(unknown)",
-                            "note": rem[:140],
-                        }
-                    )
-            except Exception:
-                continue
+        if len(accounts) == 1:
+            rows = self._fetch_account_transactions(c, accounts[0], date_from)
+        elif accounts:
+            with ThreadPoolExecutor(max_workers=min(8, len(accounts))) as pool:
+                for batch in pool.map(
+                    lambda acc: self._fetch_account_transactions(c, acc, date_from), accounts
+                ):
+                    rows.extend(batch)
         rows.sort(key=lambda r: r["date"], reverse=True)
         return rows[: max(1, min(int(limit), 100))]
 
@@ -286,12 +303,17 @@ class EnableBankingConnector(BaseConnector):
                 data={"accounts": [], "recent_transactions": []},
             )
         try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_bal = pool.submit(self.get_balances, cfg)
+                f_tx = pool.submit(self.get_recent_transactions, days_back, 15, cfg)
+                accounts = f_bal.result()
+                txs = f_tx.result()
             return ConnectorResult(
                 source=self.source_name,
                 status="ok",
                 data={
-                    "accounts": self.get_balances(cfg),
-                    "recent_transactions": self.get_recent_transactions(days_back=days_back, limit=15, cfg=cfg),
+                    "accounts": accounts,
+                    "recent_transactions": txs,
                 },
             )
         except Exception as exc:
