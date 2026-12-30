@@ -1,6 +1,6 @@
 /* Cortex Service Worker — App Shell Cache + iOS 16.4+ Native Web Push */
 
-const CACHE_NAME = "cortex-shell-v7";
+const CACHE_NAME = "cortex-shell-v8";
 const SHELL_ASSETS = [
   "/",
   "/static/css/styles.css",
@@ -77,7 +77,11 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+  const rawUrl = String((event.notification.data && event.notification.data.url) || "/").trim();
+  const targetUrl =
+    (rawUrl.startsWith("/") && !rawUrl.startsWith("//")) || /^https:\/\//i.test(rawUrl)
+      ? rawUrl
+      : "/";
 
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {

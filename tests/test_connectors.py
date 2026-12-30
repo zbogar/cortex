@@ -203,7 +203,7 @@ def test_canvas_um_connector_rest_ics_fallback_and_errors(
     # ICS feed fallback when CANVAS_TOKEN is empty
     monkeypatch.setenv("CANVAS_TOKEN", "")
     monkeypatch.setenv("CANVAS_ICS_URL", "https://canvas.maastrichtuniversity.nl/feeds/calendars/user.ics")
-    future_day = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=2)).strftime("%Y%m%d")
+    future_day = (datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=2)).strftime("%Y%m%d")
     ics_payload = (
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\n"
         f"SUMMARY:ICS Assignment\r\nDTSTART:{future_day}T120000Z\r\n"

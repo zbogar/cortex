@@ -29,7 +29,7 @@ class ViewController:
         extra_headers: dict[str, str] | None = None,
     ) -> Response:
         target = (self.views_dir / rel_path).resolve()
-        if not str(target).startswith(str(self.views_dir)) or not target.is_file():
+        if not target.is_relative_to(self.views_dir) or not target.is_file():
             return JSONResponse({"detail": "Not found"}, status_code=404)
         guessed = media_type or mimetypes.guess_type(str(target))[0]
         resp = FileResponse(target, media_type=guessed)

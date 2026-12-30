@@ -125,7 +125,7 @@ class DashboardService:
         bank_cfg = self.banking.load_config()
 
         return {
-            "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "generated_at": datetime.datetime.now(datetime.UTC).isoformat(),
             "calendar": {
                 "status": cal_res.get("status"),
                 "error": cal_res.get("error", ""),

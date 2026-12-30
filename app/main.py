@@ -66,7 +66,7 @@ class CortexApplication:
             redoc_url=None,
         )
 
-        # Cross-origin support for split Vercel/Cloudflare Pages + Render hosting
+        # Cross-origin support ONLY when explicit origins are configured (split frontend + API)
         if settings_boot.cors_origins:
             fastapi_app.add_middleware(
                 CORSMiddleware,
@@ -75,14 +75,17 @@ class CortexApplication:
                 allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                 allow_headers=["Authorization", "Content-Type", "X-Cron-Secret"],
             )
-        else:
-            fastapi_app.add_middleware(
-                CORSMiddleware,
-                allow_origins=["*"],
-                allow_credentials=False,
-                allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-                allow_headers=["Authorization", "Content-Type", "X-Cron-Secret"],
+
+        @fastapi_app.middleware("http")
+        async def add_security_headers(request, call_next):
+            response = await call_next(request)
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            response.headers.setdefault("X-Frame-Options", "DENY")
+            response.headers.setdefault("Referrer-Policy", "no-referrer")
+            response.headers.setdefault(
+                "Permissions-Policy", "geolocation=(), microphone=(), camera=()"
             )
+            return response
 
         controllers = [
             SystemController(auth=self.auth, repo_dep=self.repository_for),

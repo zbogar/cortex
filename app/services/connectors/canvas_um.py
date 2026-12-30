@@ -7,7 +7,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+from typing import Any, ClassVar
 
 from app.models.connector import ConnectorResult
 from app.services.connectors.base import BaseConnector
@@ -16,7 +16,7 @@ from app.services.connectors.base import BaseConnector
 class CanvasUMConnector(BaseConnector):
     source_name = "canvas_um"
     cli_tools_env_file = ".canvas.env"
-    default_env = {
+    default_env: ClassVar[dict[str, str]] = {
         "CANVAS_URL": "https://canvas.maastrichtuniversity.nl",
         "CANVAS_TOKEN": "",
         "CANVAS_ICS_URL": "",
@@ -49,13 +49,14 @@ class CanvasUMConnector(BaseConnector):
                     pairs.append((key, str(val)))
             if pairs:
                 url = f"{url}?{urllib.parse.urlencode(pairs)}"
-        req = urllib.request.Request(
-            url,
+        safe_url = BaseConnector.validate_http_url(url)
+        req = urllib.request.Request(  # noqa: S310
+            safe_url,
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
             method="GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw) if raw.strip() else []
         except urllib.error.HTTPError as exc:
@@ -65,11 +66,12 @@ class CanvasUMConnector(BaseConnector):
     def _fetch_ics_events(self, ics_url: str, days_ahead: int = 14) -> list[dict[str, Any]]:
         from icalendar import Calendar
 
-        req = urllib.request.Request(ics_url, headers={"User-Agent": "Cortex-Canvas/1.0"})
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        safe_ics_url = self.validate_http_url(ics_url)
+        req = urllib.request.Request(safe_ics_url, headers={"User-Agent": "Cortex-Canvas/1.0"})  # noqa: S310
+        with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310
             cal = Calendar.from_ical(resp.read())
 
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.UTC)
         end_bound = now + datetime.timedelta(days=max(1, int(days_ahead)))
         items: list[dict[str, Any]] = []
         for comp in cal.walk("VEVENT"):
@@ -79,12 +81,12 @@ class CanvasUMConnector(BaseConnector):
             dt = getattr(dtstart, "dt", dtstart)
             if isinstance(dt, datetime.datetime):
                 dt_utc = (
-                    dt.astimezone(datetime.timezone.utc)
+                    dt.astimezone(datetime.UTC)
                     if dt.tzinfo
-                    else dt.replace(tzinfo=datetime.timezone.utc)
+                    else dt.replace(tzinfo=datetime.UTC)
                 )
             elif isinstance(dt, datetime.date):
-                dt_utc = datetime.datetime(dt.year, dt.month, dt.day, tzinfo=datetime.timezone.utc)
+                dt_utc = datetime.datetime(dt.year, dt.month, dt.day, tzinfo=datetime.UTC)
             else:
                 continue
             if not (now - datetime.timedelta(days=1) <= dt_utc <= end_bound):

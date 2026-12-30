@@ -54,7 +54,7 @@ def test_briefing_service_rich_fallback_and_mocked_gemini(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     svc = BriefingService()
-    now = datetime.datetime(2026, 12, 30, 8, 30, tzinfo=datetime.timezone.utc)
+    now = datetime.datetime(2026, 12, 30, 8, 30, tzinfo=datetime.UTC)
     snapshot = {
         "icloud_calendar": {
             "status": "ok",
@@ -124,7 +124,7 @@ def test_briefing_service_rich_fallback_and_mocked_gemini(
         sys.modules,
         {"google": fake_google, "google.genai": fake_genai, "google.genai.types": fake_genai_types},
     ):
-        g_title, g_md, g_push, g_model = svc.summarize_with_gemini(snapshot, settings, now)
+        g_title, g_md, _g_push, g_model = svc.summarize_with_gemini(snapshot, settings, now)
         assert g_title == "AI Morning Briefing"
         assert "DACS Lab" in g_md
         assert g_model == settings.gemini_model
@@ -401,3 +401,66 @@ def test_postgres_adapter_full_crud_methods() -> None:
         assert repo.get_kv("monitor:state") == {"ok": True}
         latest = repo.get_latest_briefing()
         assert latest is not None and latest["id"] == 9
+
+
+def test_security_hardening_cron_scope_ssrf_headers_and_urls(app_client: TestClient) -> None:
+    from app.core.security import auth_manager
+    from app.services.connectors.base import BaseConnector
+
+    auth_manager._failed_logins.clear()
+
+    # 1. CRON_SECRET must NOT grant interactive access to personal endpoints
+    cron_bearer = {"Authorization": "Bearer test-cron-secret-2026"}
+    assert app_client.get("/api/status", headers=cron_bearer).status_code == 401
+    assert app_client.get("/api/dashboard/overview", headers=cron_bearer).status_code == 401
+    assert app_client.get("/api/chat/history", headers=cron_bearer).status_code == 401
+
+    # 2. Security headers are present on responses and wildcard CORS is NOT emitted
+    res = app_client.get("/healthz")
+    assert res.headers.get("x-content-type-options") == "nosniff"
+    assert res.headers.get("x-frame-options") == "DENY"
+    assert res.headers.get("referrer-policy") == "no-referrer"
+    assert "access-control-allow-origin" not in res.headers
+
+    # 3. Auto-Secure session cookie when behind HTTPS proxy
+    https_login = app_client.post(
+        "/api/auth/login",
+        json={"token": "test-api-token-2026"},
+        headers={"X-Forwarded-Proto": "https"},
+    )
+    assert https_login.status_code == 200
+    assert "secure" in https_login.headers.get("set-cookie", "").lower()
+
+    # 4. Non-positive session TTL is rejected
+    with pytest.raises(ValueError):
+        auth_manager.create_session_token(get_settings(), ttl_seconds=0)
+
+    # 5. SSRF & javascript: URI blocked on Web Push endpoints
+    api_headers = {"Authorization": "Bearer test-api-token-2026"}
+    valid_keys = {"p256dh": "x" * 24, "auth": "y" * 12}
+    for bad_endpoint in (
+        "http://web.push.apple.com/insecure",
+        "https://localhost/push",
+        "https://127.0.0.1/push",
+        "https://169.254.169.254/latest/meta-data/",
+        "https://10.0.0.1/internal",
+    ):
+        r = app_client.post(
+            "/api/push/subscribe",
+            headers=api_headers,
+            json={"endpoint": bad_endpoint, "keys": valid_keys},
+        )
+        assert r.status_code == 422
+
+    bad_url_push = app_client.post(
+        "/api/push/test",
+        headers=api_headers,
+        json={"url": "javascript:alert(1)"},
+    )
+    assert bad_url_push.status_code == 422
+
+    # 6. Outbound connector URL validator blocks file:// and http:// by default
+    assert BaseConnector.validate_http_url("https://canvas.maastrichtuniversity.nl/api")
+    for bad_url in ("file:///etc/passwd", "http://canvas.maastrichtuniversity.nl", "ftp://example.com"):
+        with pytest.raises(ValueError):
+            BaseConnector.validate_http_url(bad_url)

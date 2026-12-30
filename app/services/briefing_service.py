@@ -37,7 +37,7 @@ class BriefingService:
         try:
             tz = ZoneInfo(tz_name)
         except Exception:
-            tz = datetime.timezone.utc
+            tz = datetime.UTC
         return datetime.datetime.now(tz)
 
     def collect_all_sources(self) -> dict[str, dict[str, Any]]:
@@ -212,7 +212,7 @@ class BriefingService:
         title, summary_md, push_body, model_used = self.summarize_with_gemini(
             snapshot, settings, local_now
         )
-        generated_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        generated_at = datetime.datetime.now(datetime.UTC).isoformat()
         date_key = local_now.strftime("%Y-%m-%d")
 
         briefing_id = repository.save_briefing(

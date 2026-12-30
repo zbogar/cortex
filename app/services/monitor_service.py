@@ -45,7 +45,7 @@ class MonitorService:
 
     @staticmethod
     def _now_iso() -> str:
-        return datetime.datetime.now(datetime.timezone.utc).isoformat()
+        return datetime.datetime.now(datetime.UTC).isoformat()
 
     def get_status(self, repo: CortexRepository) -> dict[str, Any]:
         state = repo.get_kv(MONITOR_STATE_KEY, default={}) or {}

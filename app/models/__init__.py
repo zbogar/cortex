@@ -5,10 +5,10 @@ from app.models.connector import ConnectorResult
 from app.models.push import PushKeys, PushSubscriptionRequest, PushTestRequest, PushUnsubscribeRequest
 
 __all__ = [
-    "LoginRequest",
     "ConnectorResult",
+    "LoginRequest",
     "PushKeys",
     "PushSubscriptionRequest",
-    "PushUnsubscribeRequest",
     "PushTestRequest",
+    "PushUnsubscribeRequest",
 ]

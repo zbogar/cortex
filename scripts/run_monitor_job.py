@@ -19,7 +19,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from app.core.config import get_settings
 from app.core.database import CortexRepository
 from app.services.monitor_service import MonitorService
-from scripts.run_briefing_job import TRANSIENT_HTTP_CODES, wake_backend
+from scripts.run_briefing_job import TRANSIENT_HTTP_CODES, _validate_target_url, wake_backend
 
 
 def run_trigger(
@@ -39,16 +39,18 @@ def run_trigger(
         timeout_seconds=30,
         retry_delay_seconds=wake_delay,
     )
-    url = base_url.rstrip("/") + f"/api/cron/monitor?send_push={'true' if send_push else 'false'}"
+    url = _validate_target_url(
+        base_url.rstrip("/") + f"/api/cron/monitor?send_push={'true' if send_push else 'false'}"
+    )
     headers = {"Accept": "application/json", "Content-Type": "application/json"}
     if bearer_secret:
         headers["Authorization"] = f"Bearer {bearer_secret}"
 
     last_err: Exception | None = None
     for attempt in range(1, trigger_attempts + 1):
-        req = urllib.request.Request(url, data=b"{}", headers=headers, method="POST")
+        req = urllib.request.Request(url, data=b"{}", headers=headers, method="POST")  # noqa: S310
         try:
-            with urllib.request.urlopen(req, timeout=trigger_timeout) as resp:
+            with urllib.request.urlopen(req, timeout=trigger_timeout) as resp:  # noqa: S310
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw) if raw.strip() else {"status": resp.status}
         except urllib.error.HTTPError as exc:

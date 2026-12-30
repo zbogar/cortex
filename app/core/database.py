@@ -11,7 +11,7 @@ from typing import Any
 
 
 def _utc_now_iso() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+    return datetime.datetime.now(datetime.UTC).isoformat()
 
 
 def _normalize_postgres_url(url: str) -> str:
@@ -309,19 +309,17 @@ class PostgresAdapter(DatabaseAdapter):
             return deleted
 
     def list_subscriptions(self) -> list[dict[str, Any]]:
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT endpoint, p256dh, auth, user_agent, created_at, updated_at "
-                    "FROM push_subscriptions ORDER BY updated_at DESC"
-                )
-                return list(cur.fetchall())
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT endpoint, p256dh, auth, user_agent, created_at, updated_at "
+                "FROM push_subscriptions ORDER BY updated_at DESC"
+            )
+            return list(cur.fetchall())
 
     def count_subscriptions(self) -> int:
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT COUNT(*) AS cnt FROM push_subscriptions")
-                row = cur.fetchone()
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) AS cnt FROM push_subscriptions")
+            row = cur.fetchone()
         return int(row["cnt"]) if row else 0
 
     def insert_briefing(
@@ -351,23 +349,20 @@ class PostgresAdapter(DatabaseAdapter):
             return int(row["id"]) if row else 0
 
     def fetch_latest_briefing(self) -> dict[str, Any] | None:
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT * FROM briefings ORDER BY id DESC LIMIT 1")
-                row = cur.fetchone()
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT * FROM briefings ORDER BY id DESC LIMIT 1")
+            row = cur.fetchone()
         return dict(row) if row else None
 
     def fetch_recent_briefings(self, limit: int) -> list[dict[str, Any]]:
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT * FROM briefings ORDER BY id DESC LIMIT %s", (limit,))
-                return [dict(r) for r in cur.fetchall()]
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT * FROM briefings ORDER BY id DESC LIMIT %s", (limit,))
+            return [dict(r) for r in cur.fetchall()]
 
     def get_kv(self, key: str) -> str | None:
-        with self._connect() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT value_json FROM kv_state WHERE key = %s", (key,))
-                row = cur.fetchone()
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute("SELECT value_json FROM kv_state WHERE key = %s", (key,))
+            row = cur.fetchone()
         return str(row["value_json"]) if row else None
 
     def set_kv(self, key: str, value_json: str, now: str) -> None:

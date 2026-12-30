@@ -13,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from app.models.connector import ConnectorResult
 from app.services.connectors.base import BaseConnector
@@ -25,7 +25,7 @@ class EnableBankingConnector(BaseConnector):
     API_ORIGIN = "https://api.enablebanking.com"
     source_name = "banking_eb"
     cli_tools_env_file = ".banking.env"
-    default_env = {
+    default_env: ClassVar[dict[str, str]] = {
         "ENABLE_BANKING_APP_ID": "",
         "ENABLE_BANKING_PRIVATE_KEY": "",
         "ENABLE_BANKING_PRIVATE_KEY_PEM": "",
@@ -130,13 +130,14 @@ class EnableBankingConnector(BaseConnector):
             )
             if qs:
                 url = f"{url}?{qs}"
-        req = urllib.request.Request(
-            url,
+        safe_url = self.validate_http_url(url)
+        req = urllib.request.Request(  # noqa: S310
+            safe_url,
             headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
             method="GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
+            with urllib.request.urlopen(req, timeout=25) as resp:  # noqa: S310
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw) if raw.strip() else {}
         except urllib.error.HTTPError as exc:

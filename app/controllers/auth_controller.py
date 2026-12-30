@@ -50,13 +50,14 @@ class AuthController:
             )
         self.auth.clear_failures(request)
         token = self.auth.create_session_token(settings)
-        self.auth.set_session_cookie(response, token, settings)
+        self.auth.set_session_cookie(response, token, settings, request=request)
         return {"authenticated": True}
 
     def logout(
         self,
+        request: Request,
         response: Response,
         settings: Settings = Depends(get_settings),
     ) -> dict[str, bool]:
-        self.auth.clear_session_cookie(response, settings)
+        self.auth.clear_session_cookie(response, settings, request=request)
         return {"authenticated": False}

@@ -6,7 +6,7 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
+from typing import Any, ClassVar
 
 from app.models.connector import ConnectorResult
 from app.services.connectors.base import BaseConnector
@@ -15,7 +15,7 @@ from app.services.connectors.base import BaseConnector
 class GitLabUMConnector(BaseConnector):
     source_name = "gitlab_um"
     cli_tools_env_file = ".gitlab.env"
-    default_env = {
+    default_env: ClassVar[dict[str, str]] = {
         "GITLAB_URL": "https://gitlab.maastrichtuniversity.nl",
         "GITLAB_TOKEN": "",
         "GITLAB_DEFAULT_PROJECT": "",
@@ -41,13 +41,14 @@ class GitLabUMConnector(BaseConnector):
             )
             if qs:
                 url = f"{url}?{qs}"
-        req = urllib.request.Request(
-            url,
+        safe_url = BaseConnector.validate_http_url(url)
+        req = urllib.request.Request(  # noqa: S310
+            safe_url,
             headers={"PRIVATE-TOKEN": token, "Accept": "application/json"},
             method="GET",
         )
         try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:  # noqa: S310
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw) if raw.strip() else []
         except urllib.error.HTTPError as exc:

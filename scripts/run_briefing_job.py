@@ -16,6 +16,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,13 @@ from app.services.push_service import PushService
 TRANSIENT_HTTP_CODES = {408, 429, 500, 502, 503, 504}
 
 
+def _validate_target_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(url.strip())
+    if parsed.scheme not in ("https", "http") or not parsed.netloc:
+        raise ValueError(f"Invalid target URL scheme: {parsed.scheme or 'missing'}")
+    return url.strip()
+
+
 def wake_backend(
     base_url: str,
     *,
@@ -40,11 +48,11 @@ def wake_backend(
     retry_delay_seconds: float = 10.0,
 ) -> bool:
     """Poll /healthz to wake a sleeping Render Free instance (~30-60s cold start)."""
-    health_url = base_url.rstrip("/") + "/healthz"
+    health_url = _validate_target_url(base_url.rstrip("/") + "/healthz")
     for attempt in range(1, max_attempts + 1):
-        req = urllib.request.Request(health_url, headers={"Accept": "application/json"}, method="GET")
+        req = urllib.request.Request(health_url, headers={"Accept": "application/json"}, method="GET")  # noqa: S310
         try:
-            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:  # noqa: S310
                 if 200 <= resp.status < 300:
                     print(f"[wakeup] {health_url} responded HTTP {resp.status} (attempt {attempt}/{max_attempts})", file=sys.stderr)
                     return True
@@ -77,7 +85,7 @@ def run_trigger(
         retry_delay_seconds=wake_delay,
     )
 
-    url = (
+    url = _validate_target_url(
         base_url.rstrip("/")
         + f"/api/cron/briefing?send_push={'true' if send_push else 'false'}"
     )
@@ -87,9 +95,9 @@ def run_trigger(
 
     last_err: Exception | None = None
     for attempt in range(1, trigger_attempts + 1):
-        req = urllib.request.Request(url, data=b"{}", headers=headers, method="POST")
+        req = urllib.request.Request(url, data=b"{}", headers=headers, method="POST")  # noqa: S310
         try:
-            with urllib.request.urlopen(req, timeout=trigger_timeout) as resp:
+            with urllib.request.urlopen(req, timeout=trigger_timeout) as resp:  # noqa: S310
                 raw = resp.read().decode("utf-8", errors="replace")
                 return json.loads(raw) if raw.strip() else {"status": resp.status}
         except urllib.error.HTTPError as exc:

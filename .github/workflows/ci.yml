@@ -25,7 +25,10 @@ jobs:
           cache: "pip"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt ruff
+
+      - name: Lint & security scan (Ruff)
+        run: ruff check --output-format=github app tests scripts
 
       - name: Run pytest with 85% coverage gate
         run: pytest -v --cov=app --cov-report=term-missing --cov-fail-under=85

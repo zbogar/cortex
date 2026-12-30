@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime
 import uuid
-from typing import Any
+from typing import Any, ClassVar
 
 from app.models.connector import ConnectorResult
 from app.services.connectors.base import BaseConnector
@@ -13,7 +13,7 @@ from app.services.connectors.base import BaseConnector
 class ICloudCalendarConnector(BaseConnector):
     source_name = "icloud_calendar"
     cli_tools_env_file = ".icloud.env"
-    default_env = {
+    default_env: ClassVar[dict[str, str]] = {
         "ICLOUD_URL": "https://caldav.icloud.com",
         "ICLOUD_EMAIL": "",
         "ICLOUD_APP_PASSWORD": "",
@@ -56,7 +56,7 @@ class ICloudCalendarConnector(BaseConnector):
                 dt = getattr(dtstart, "dt", dtstart)
                 if isinstance(dt, datetime.datetime):
                     sort_key = (
-                        dt.astimezone(datetime.timezone.utc).isoformat()
+                        dt.astimezone(datetime.UTC).isoformat()
                         if dt.tzinfo
                         else dt.isoformat()
                     )
@@ -92,7 +92,7 @@ class ICloudCalendarConnector(BaseConnector):
         if not (cfg.get("ICLOUD_EMAIL") and cfg.get("ICLOUD_APP_PASSWORD")):
             return []
         principal = self._get_principal(cfg)
-        now = datetime.datetime.now(datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.UTC)
         start = now - datetime.timedelta(days=max(0, int(days_back)))
         end = now + datetime.timedelta(days=max(1, int(days_ahead)))
 
@@ -159,7 +159,7 @@ class ICloudCalendarConnector(BaseConnector):
         ev_uid = str(uuid.uuid4())
         ev.add("uid", ev_uid)
         ev.add("summary", summary)
-        ev.add("dtstamp", datetime.datetime.now(datetime.timezone.utc))
+        ev.add("dtstamp", datetime.datetime.now(datetime.UTC))
 
         if all_day:
             ev.add("dtstart", datetime.date.fromisoformat(start_iso[:10]))

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import contextlib
 import email
 import email.header
 import imaplib
 import re
 import ssl
-from typing import Any
+from typing import Any, ClassVar
 
 from app.models.connector import ConnectorResult
 from app.services.connectors.base import BaseConnector
@@ -16,7 +17,7 @@ from app.services.connectors.base import BaseConnector
 class MailSyncConnector(BaseConnector):
     source_name = "mail_sync"
     cli_tools_env_file = ".yahoo_mail.env"
-    default_env = {
+    default_env: ClassVar[dict[str, str]] = {
         "YAHOO_EMAIL": "zozo@bogar.net",
         "YAHOO_APP_PASSWORD": "",
         "YAHOO_IMAP_HOST": "imap.mail.yahoo.com",
@@ -68,7 +69,8 @@ class MailSyncConnector(BaseConnector):
         conn = imaplib.IMAP4_SSL(host, port, ssl_context=ctx)
         try:
             conn.login(username, password)
-            typ, _ = conn.select(f'"{folder}"', readonly=True)
+            safe_folder = folder.replace("\r", "").replace("\n", "").replace("\\", "\\\\").replace('"', '\\"')
+            typ, _ = conn.select(f'"{safe_folder}"', readonly=True)
             if typ != "OK":
                 return []
             typ, data = conn.uid("SEARCH", None, query)
@@ -110,10 +112,8 @@ class MailSyncConnector(BaseConnector):
                 )
             return items
         finally:
-            try:
+            with contextlib.suppress(Exception):
                 conn.logout()
-            except Exception:
-                pass
 
     def fetch_summary(self, limit_per_mailbox: int = 8) -> ConnectorResult:
         cfg = self.load_config()

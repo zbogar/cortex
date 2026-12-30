@@ -9,9 +9,9 @@ from app.services.connectors.mail_sync import MailSyncConnector
 
 __all__ = [
     "BaseConnector",
-    "ICloudCalendarConnector",
     "CanvasUMConnector",
-    "GitLabUMConnector",
-    "MailSyncConnector",
     "EnableBankingConnector",
+    "GitLabUMConnector",
+    "ICloudCalendarConnector",
+    "MailSyncConnector",
 ]
