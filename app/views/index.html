@@ -23,7 +23,7 @@
   <main id="login-screen" class="screen screen-center hidden">
     <section class="glass-card login-card">
       <div class="brand-mark" aria-hidden="true">C</div>
-      <h1>Cortex</h1>
+      <h1 translate="no">Cortex</h1>
       <p class="muted small">Enter your 256-bit API token to unlock your daily briefing, university radar, and read-only banking telemetry.</p>
       <form id="login-form" autocomplete="on">
         <label class="sr-only" for="pin-input">API Token</label>
@@ -34,9 +34,8 @@
           inputmode="text"
           autocomplete="current-password"
           spellcheck="false"
-          placeholder="Paste API Token"
+          placeholder="Paste API token…"
           required
-          autofocus
         />
         <details class="advanced-box">
           <summary>Backend server URL (optional — split hosting)</summary>
@@ -44,10 +43,10 @@
           <input
             id="api-base-input"
             name="api_base_url"
-            type="text"
+            type="url"
             inputmode="url"
             spellcheck="false"
-            placeholder="https://cortex-backend.onrender.com (blank = same origin)"
+            placeholder="https://cortex-backend.onrender.com…"
           />
         </details>
         <button id="login-btn" type="submit" class="btn btn-primary full-width">
@@ -65,11 +64,11 @@
         <div class="top-bar-left">
           <span class="mini-mark" aria-hidden="true">C</span>
           <div>
-            <div class="app-title">Cortex</div>
+            <h1 class="app-title" translate="no">Cortex</h1>
             <div id="today-subtitle" class="app-subtitle">Personal AI Instrument</div>
           </div>
         </div>
-        <button id="logout-btn" class="btn btn-ghost btn-sm" title="Sign out">Sign Out</button>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm" title="Sign out">Sign Out</button>
       </div>
 
       <!-- Signature: Live Instrument Telemetry Strip -->
@@ -105,7 +104,7 @@
               <h2 id="briefing-title">Morning Briefing</h2>
               <p id="briefing-meta" class="muted small tabular">Not loaded yet</p>
             </div>
-            <button id="refresh-briefing-btn" class="btn btn-primary btn-sm">
+            <button id="refresh-briefing-btn" type="button" class="btn btn-primary btn-sm">
               Refresh
             </button>
           </div>
@@ -136,13 +135,13 @@
           </div>
 
           <div class="btn-row">
-            <button id="enable-push-btn" class="btn btn-secondary">
+            <button id="enable-push-btn" type="button" class="btn btn-secondary">
               Enable Notifications
             </button>
-            <button id="test-push-btn" class="btn btn-ghost" disabled>
+            <button id="test-push-btn" type="button" class="btn btn-ghost" disabled>
               Test Push
             </button>
-            <button id="disable-push-btn" class="btn btn-ghost hidden">
+            <button id="disable-push-btn" type="button" class="btn btn-ghost hidden">
               Disable
             </button>
           </div>
@@ -159,7 +158,7 @@
             <span id="devices-count-pill" class="pill pill-muted">0 devices</span>
           </div>
           <div id="connectors-grid" class="connectors-grid"></div>
-          <div class="quick-links-row" style="margin-top: 10px;">
+          <div class="quick-links-row mt-sm">
             <a class="quick-link-chip" href="https://studentportal.maastrichtuniversity.nl/" target="_blank" rel="noopener noreferrer">UM Student Portal ↗</a>
             <a class="quick-link-chip" href="https://revolut.me/bogarz" target="_blank" rel="noopener noreferrer">revolut.me/bogarz ↗</a>
           </div>
@@ -176,15 +175,15 @@
               <p id="dash-cal-meta" class="muted small tabular">iCloud Calendar (next 7 days)</p>
             </div>
             <div class="btn-row-inline">
-              <button id="toggle-event-form-btn" class="btn btn-primary btn-sm">+ New Event</button>
-              <button id="refresh-dashboard-btn" class="btn btn-secondary btn-sm">Refresh</button>
+              <button id="toggle-event-form-btn" type="button" class="btn btn-primary btn-sm" aria-expanded="false" aria-controls="new-event-form">+ New Event</button>
+              <button id="refresh-dashboard-btn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
             </div>
           </div>
 
           <!-- Approval-gated New Event Form -->
           <form id="new-event-form" class="dash-form hidden" autocomplete="off">
             <label class="muted small" for="ev-summary">Title
-              <input id="ev-summary" name="summary" type="text" placeholder="e.g., DACS Study Session" required />
+              <input id="ev-summary" name="summary" type="text" placeholder="e.g., DACS Study Session…" required />
             </label>
             <label class="muted small" for="ev-start">Start
               <input id="ev-start" name="start_iso" type="datetime-local" required />
@@ -199,11 +198,11 @@
                 </select>
               </label>
               <label class="muted small" for="ev-location">Location
-                <input id="ev-location" name="location" type="text" placeholder="Optional" />
+                <input id="ev-location" name="location" type="text" placeholder="Optional…" />
               </label>
             </div>
             <label class="muted small" for="ev-description">Notes
-              <input id="ev-description" name="description" type="text" placeholder="Optional" />
+              <input id="ev-description" name="description" type="text" placeholder="Optional…" />
             </label>
             <div id="ev-confirm-box" class="callout hidden">
               <p id="ev-confirm-summary" class="small"></p>
@@ -277,12 +276,12 @@
               </select>
             </div>
             <label class="sr-only" for="qr-note">Payment note</label>
-            <input id="qr-note" name="note" type="text" placeholder="Note / reference (e.g., Dinner)" />
+            <input id="qr-note" name="note" type="text" placeholder="Note / reference (e.g., Dinner)…" />
             <button id="qr-generate-btn" type="submit" class="btn btn-primary btn-sm">Generate Link &amp; QR</button>
           </form>
           <p id="qr-feedback" class="feedback-text hidden" aria-live="polite"></p>
           <div id="qr-result" class="qr-result hidden">
-            <img id="qr-image" alt="Generated payment QR code" class="qr-img" />
+            <img id="qr-image" width="184" height="184" loading="lazy" alt="Generated payment QR code" class="qr-img" />
             <a id="qr-link" href="#" target="_blank" rel="noopener noreferrer" class="small tabular"></a>
             <button id="qr-copy-btn" type="button" class="btn btn-secondary btn-sm">Copy Link</button>
           </div>
@@ -297,7 +296,7 @@
               <h2>Cortex AI Chat</h2>
               <p class="muted small">Live tools • Approval-gated writes</p>
             </div>
-            <button id="chat-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
+            <button id="chat-clear-btn" type="button" class="btn btn-ghost btn-sm">Clear</button>
           </div>
 
           <div class="pill-row">
@@ -327,7 +326,7 @@
               <h2>Background Alerts</h2>
               <p id="monitor-meta" class="muted small tabular">Hourly checks • Canvas • GitLab • Transfers</p>
             </div>
-            <button id="monitor-run-btn" class="btn btn-secondary btn-sm">Check Now</button>
+            <button id="monitor-run-btn" type="button" class="btn btn-secondary btn-sm">Check Now</button>
           </div>
           <p class="muted small">
             Runs hourly in the background and sends an iPhone push only when a new Canvas announcement,
@@ -343,7 +342,7 @@
 
     <!-- Bottom Navigation Dock (Crisp Geometric SVG Icons) -->
     <nav class="tab-bar" aria-label="Primary navigation">
-      <button type="button" class="tab-btn active" data-tab="briefing">
+      <button type="button" class="tab-btn active" data-tab="briefing" aria-current="page">
         <svg class="tab-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4"></circle>
           <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"></path>

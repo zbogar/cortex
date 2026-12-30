@@ -342,7 +342,9 @@
     } else {
       loginError.classList.add("hidden");
     }
-    setTimeout(() => pinInput.focus(), 50);
+    if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+      setTimeout(() => pinInput.focus(), 50);
+    }
   }
 
   function showApp() {
@@ -686,9 +688,9 @@
         const loc = ev.location ? ` • ${escapeHtml(ev.location)}` : "";
         const evUrl = extractUrl(ev.location) || extractUrl(ev.description) || "https://www.icloud.com/calendar/";
         const accent = safeHexColor(ev.color, "#e28743");
-        return `<a class="dash-item dash-link" style="border-left: 3px solid ${accent}" href="${escapeHtml(evUrl)}" target="_blank" rel="noopener noreferrer">
+        return `<a class="dash-item dash-link" href="${escapeHtml(evUrl)}" target="_blank" rel="noopener noreferrer">
           <div class="dash-row">
-            <div class="dash-item-title">${escapeHtml(ev.summary)}</div>
+            <div class="dash-item-title"><span class="cal-dot" style="background:${accent}" aria-hidden="true"></span><span>${escapeHtml(ev.summary)}</span></div>
             <span class="link-arrow" aria-hidden="true">↗</span>
           </div>
           <div class="muted small tabular">${escapeHtml(startText)} • ${escapeHtml(ev.calendar || "")}${loc}</div>
@@ -923,8 +925,18 @@
     }
   }
 
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
+  const tabButtons = Array.from(document.querySelectorAll(".tab-btn"));
+  tabButtons.forEach((btn, idx) => {
     btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      const next = tabButtons[(idx + (e.key === "ArrowRight" ? 1 : tabButtons.length - 1)) % tabButtons.length];
+      if (next) {
+        next.focus();
+        activateTab(next.dataset.tab);
+      }
+    });
   });
 
   window.addEventListener("hashchange", () => {
@@ -1113,7 +1125,8 @@
 
   if (toggleEventFormBtn && newEventForm) {
     toggleEventFormBtn.addEventListener("click", () => {
-      newEventForm.classList.toggle("hidden");
+      const isHidden = newEventForm.classList.toggle("hidden");
+      toggleEventFormBtn.setAttribute("aria-expanded", String(!isHidden));
       evConfirmBox.classList.add("hidden");
       evFeedback.classList.add("hidden");
       setDefaultEventTimes();
