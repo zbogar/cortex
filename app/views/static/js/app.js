@@ -187,7 +187,7 @@
     return "";
   }
 
-  function safeHexColor(color, fallback = "#e28743") {
+  function safeHexColor(color, fallback = "#4c8df6") {
     const raw = String(color || "").trim();
     return /^#[0-9a-fA-F]{3,8}$/.test(raw) ? raw : fallback;
   }
@@ -710,7 +710,7 @@
         const startText = ev.all_day ? `${(ev.start || "").slice(0, 10)} (All day)` : (ev.start || "").slice(0, 16).replace("T", " ");
         const loc = ev.location ? ` • ${escapeHtml(ev.location)}` : "";
         const evUrl = extractUrl(ev.location) || extractUrl(ev.description) || "https://www.icloud.com/calendar/";
-        const accent = safeHexColor(ev.color, "#e28743");
+        const accent = safeHexColor(ev.color, "#4c8df6");
         return `<a class="dash-item dash-link" href="${escapeHtml(evUrl)}" target="_blank" rel="noopener noreferrer">
           <div class="dash-row">
             <div class="dash-item-title"><span class="cal-dot" style="background:${accent}" aria-hidden="true"></span><span>${escapeHtml(ev.summary)}</span></div>

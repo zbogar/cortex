@@ -1,4 +1,4 @@
-/* Cortex — Phase 4 Design System (Instrument Graphite + Amber Signal)
+/* Cortex — Design System (Orbital Slate + Antigravity Cobalt)
  * Built with Anti-Slop Decision Sheet: tonal elevation only, two spacing registers,
  * tabular telemetry typography, and full interaction/focus/touch-receipt states.
  */
@@ -6,32 +6,32 @@
 :root {
   color-scheme: dark;
 
-  /* Warm obsidian / matte graphite palette (deliberate warm bias) */
-  --ground: #111110;
-  --surface: #1a1917;
-  --surface-2: #23221f;
-  --surface-hover: #2a2824;
+  /* Orbital slate / deep-space graphite palette (Antigravity & Gemini telemetry) */
+  --ground: #0d1016;
+  --surface: #151a23;
+  --surface-2: #1d2430;
+  --surface-hover: #242d3d;
 
-  --ink: #f2f0ea;
-  --ink-2: #a6a298;
-  --ink-3: #8b877d;
+  --ink: #eef2f8;
+  --ink-2: #9aa6bc;
+  --ink-3: #7e8ba3;
 
-  --rule: #2e2c28;
-  --rule-strong: #46433d;
+  --rule: #263042;
+  --rule-strong: #394761;
 
-  /* Subject-derived signal amber (telemetry lamp / morning light) */
-  --accent: #e28743;
-  --accent-hover: #ec9655;
-  --accent-soft: rgba(226, 135, 67, 0.16);
-  --accent-ink: #111110;
+  /* Subject-derived Antigravity Cobalt signal accent */
+  --accent: #4c8df6;
+  --accent-hover: #67a0ff;
+  --accent-soft: rgba(76, 141, 246, 0.16);
+  --accent-ink: #090d14;
 
   /* Semantic status colors (separate from accent) */
-  --ok: #4ca97b;
-  --ok-soft: rgba(76, 169, 123, 0.16);
-  --warn: #d9a13b;
-  --warn-soft: rgba(217, 161, 59, 0.16);
-  --danger: #d95b52;
-  --danger-soft: rgba(217, 91, 82, 0.16);
+  --ok: #3cc28a;
+  --ok-soft: rgba(60, 194, 138, 0.16);
+  --warn: #e0aa3e;
+  --warn-soft: rgba(224, 170, 62, 0.16);
+  --danger: #e0615a;
+  --danger-soft: rgba(224, 97, 90, 0.16);
 
   /* Two distinct spacing registers */
   --intra-xs: 4px;
@@ -520,13 +520,13 @@ select:focus-visible {
 .pill-ok {
   background: var(--ok-soft);
   color: var(--ok);
-  border-color: rgba(76, 169, 123, 0.3);
+  border-color: rgba(60, 194, 138, 0.32);
 }
 
 .pill-warn {
   background: var(--warn-soft);
   color: var(--warn);
-  border-color: rgba(217, 161, 59, 0.3);
+  border-color: rgba(224, 170, 62, 0.32);
 }
 
 .pill-muted {
@@ -540,7 +540,7 @@ select:focus-visible {
   padding: var(--intra-md);
   border-radius: var(--radius-control);
   background: var(--accent-soft);
-  border: 1px solid rgba(226, 135, 67, 0.4);
+  border: 1px solid rgba(76, 141, 246, 0.42);
   font-size: 13.5px;
 }
 
@@ -893,7 +893,7 @@ select:focus-visible {
 .chat-user {
   align-self: flex-end;
   background: var(--accent-soft);
-  border-color: rgba(226, 135, 67, 0.35);
+  border-color: rgba(76, 141, 246, 0.38);
 }
 
 .chat-assistant {
@@ -1011,7 +1011,7 @@ select:focus-visible {
   padding: 6px 10px;
   border-radius: var(--radius-control);
   background: var(--accent-soft);
-  border: 1px solid rgba(226, 135, 67, 0.45);
+  border: 1px solid rgba(76, 141, 246, 0.45);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 11px;

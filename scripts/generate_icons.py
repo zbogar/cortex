@@ -1,4 +1,4 @@
-"""Generate full-bleed warm-obsidian Cortex PWA PNG icons (180x180, 192x192, 512x512).
+"""Generate full-bleed Orbital Slate & Cobalt Cortex PWA PNG icons (180x180, 192x192, 512x512).
 
 Full-bleed square canvas lets iOS apply its native squircle mask cleanly without
 double-framing or inner border artifacts in dark/tinted Home Screen modes.
@@ -14,9 +14,9 @@ from PIL import Image, ImageDraw
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ICONS_DIR = PROJECT_ROOT / "app" / "views" / "static" / "icons"
 
-GROUND_RGB = (17, 17, 16)       # #111110 warm obsidian
-AMBER_RGB = (226, 135, 67)      # #E28743 instrument amber
-INK_RGB = (242, 240, 234)       # #F2F0EA warm off-white
+GROUND_RGB = (13, 16, 22)       # #0D1016 orbital slate
+COBALT_RGB = (76, 141, 246)     # #4C8DF6 Antigravity cobalt
+INK_RGB = (238, 242, 248)       # #EEF2F8 crisp off-white
 
 
 def draw_icon(size: int) -> Image.Image:
@@ -33,7 +33,7 @@ def draw_icon(size: int) -> Image.Image:
     bbox = [cx - arc_r, cy - arc_r, cx + arc_r, cy + arc_r]
     start_deg = 44
     end_deg = 316
-    draw.arc(bbox, start=start_deg, end=end_deg, fill=AMBER_RGB, width=stroke)
+    draw.arc(bbox, start=start_deg, end=end_deg, fill=COBALT_RGB, width=stroke)
 
     # Smooth rounded endcaps on the 'C' arc
     r_mid = arc_r - stroke / 2.0
@@ -42,7 +42,7 @@ def draw_icon(size: int) -> Image.Image:
         rad = math.radians(deg)
         ex = cx + r_mid * math.cos(rad)
         ey = cy + r_mid * math.sin(rad)
-        draw.ellipse([ex - cap_r, ey - cap_r, ex + cap_r, ey + cap_r], fill=AMBER_RGB)
+        draw.ellipse([ex - cap_r, ey - cap_r, ex + cap_r, ey + cap_r], fill=COBALT_RGB)
 
     # Crisp instrument telemetry dot at center-right
     dot_r = s * 0.056

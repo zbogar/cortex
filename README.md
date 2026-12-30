@@ -3,9 +3,9 @@
 [![CI — Tests & Coverage](https://github.com/zbogar/cortex/actions/workflows/ci.yml/badge.svg)](https://github.com/zbogar/cortex/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-OOP%20MVC-009688?logo=fastapi&logoColor=white)
-![Coverage 90%](https://img.shields.io/badge/Coverage-90%25-4ca97b)
-![Ruff](https://img.shields.io/badge/Lint-Ruff-e28743)
-![Hosting €0/mo](https://img.shields.io/badge/Cloud%20Hosting-%E2%82%AC0%2Fmo-1a1917)
+![Coverage 91%](https://img.shields.io/badge/Coverage-91%25-3cc28a)
+![Ruff](https://img.shields.io/badge/Lint-Ruff-4c8df6)
+![Hosting €0/mo](https://img.shields.io/badge/Cloud%20Hosting-%E2%82%AC0%2Fmo-0d1016)
 
 A zero-cost, credit-card-free, 24/7 proactive **iPhone PWA + Python FastAPI** personal AI assistant — designed and built as a **BSc Data Science & Artificial Intelligence (DACS, Maastricht University)** portfolio project.
 
