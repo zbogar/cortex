@@ -483,3 +483,21 @@ input:focus {
   font-size: 13px;
   padding: 10px 12px;
 }
+
+/* Phase 2 minimal structural helpers (full visual styling deferred to Phase 4) */
+.btn-row-inline { display: flex; gap: 8px; align-items: center; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cal-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: inherit; font-size: 0.8rem; cursor: pointer; }
+.cal-pill.active { border-color: #38bdf8; background: rgba(56,189,248,0.15); }
+.cal-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dash-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.dash-item { padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.03); }
+.dash-item-title { font-weight: 600; font-size: 0.92rem; }
+.dash-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dash-form { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.dash-form input, .dash-form select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.25); color: inherit; }
+.dash-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dash-grid-3 { display: grid; grid-template-columns: 1.2fr 0.9fr 1fr; gap: 8px; }
+.dash-divider { border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 14px 0; }
+.qr-result { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+.qr-img { width: 180px; height: 180px; border-radius: 8px; background: #fff; padding: 6px; }

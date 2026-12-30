@@ -1,71 +1,71 @@
-# Diák-perkek és Personal AI App Hosting Architektúra (2026)
+# Student Perks & Zero-Cost Cloud Hosting Architecture (2026)
 
-> **Cél:** Maastricht University (`@student.maastrichtuniversity.nl`) e-mail címmel elérhető legjobb 2026-os kedvezmények és egy 0 Ft-os, bankkártya-mentes cloud hosting architektúra a **Personal AI App** (Python 3.12 FastAPI + Gemini API + `pywebpush` iOS VAPID Web Push + GitHub Actions cron + iPhone PWA) projekthez.
+> **Goal:** A practical overview of 2026 university student perks available with a Maastricht University (`@student.maastrichtuniversity.nl`) account and a **€0, credit-card-free cloud hosting architecture** for **Cortex** (Python 3.12 FastAPI + Gemini API + `pywebpush` iOS VAPID Web Push + GitHub Actions cron + iPhone PWA).
 
 ---
 
-## 1. Legjobb egyetemi diák-perkek (2026)
+## 1. Best Student Developer Perks (2026)
 
-### Kötelező alapcsomagok (Tech, AI, Cloud)
+### Core Tech, AI & Cloud Packages
 
-| Szolgáltatás | Link | Főbb előnyök | Igénylési / használati tippek |
+| Service | Link | Key Benefits | Tips |
 | :--- | :--- | :--- | :--- |
-| **GitHub Student Developer Pack** | https://education.github.com/pack | Ingyenes **GitHub Pro**, **GitHub Copilot Student**, **JetBrains IDE-k** (PyCharm Pro, DataGrip, IntelliJ), **1 év ingyen domain + SSL** (Namecheap / Name.com), cloud kreditek. | Előtte kapcsold be a 2FA-t, töltsd ki a profilnevedet angolul. Ha az automata ellenőrzés dokumentumot kér, angol nyelvű, aktuális dátumú beiratkozási igazolást (*Certificate of Enrollment*) tölts fel. |
-| **Microsoft Azure for Students** | https://azure.microsoft.com/en-us/free/students | Évi **$100 kredit bankkártya nélkül** (évente megújítható aktív hallgatói jogviszonnyal) + 65+ *always-free* szolgáltatás (Static Web Apps 100 GB, App Service alap kvóta). | Mivel nincs kártya hozzárendelve, a kredit elfogyásakor a fizetős erőforrások egyszerűen leállnak, nincs váratlan számlázás. |
-| **DigitalOcean (GitHub Pack)** | GitHub Packen keresztül | ~$200 kredit diákoknak. | Általában kártyás / személyazonosságos ellenőrzést kér. Szigorúan kártyamentes célhoz az Azure for Students biztonságosabb. |
-| **JetBrains / Figma / Notion** | Hivatalos EDU oldalak | **PyCharm Pro + DataSpell** (Data Science / AI szakhoz ideális), Figma Education, Notion Education Plus. | Közvetlenül a `@student.maastrichtuniversity.nl` e-mail címmel aktiválhatók. |
+| **GitHub Student Developer Pack** | https://education.github.com/pack | Free **GitHub Pro**, **GitHub Copilot Student**, **JetBrains IDEs** (PyCharm Pro, DataGrip, IntelliJ), **1-year free domain + SSL** (Namecheap / Name.com), cloud credits. | Enable 2FA first and fill out your full profile name in English. If manual verification is requested, upload an up-to-date English *Certificate of Enrollment*. |
+| **Microsoft Azure for Students** | https://azure.microsoft.com/en-us/free/students | **$100/year credit with no credit card** (renewable annually while enrolled) + 65+ *always-free* services (Static Web Apps 100 GB, App Service free tier). | Because no credit card is attached, paid resources simply pause if credits run out — zero surprise billing. |
+| **DigitalOcean (via GitHub Pack)** | Through GitHub Pack | ~$200 student credit. | Typically requires card/identity verification; for strictly card-free hosting, Azure for Students or the Render + Supabase stack is safer. |
+| **JetBrains / Figma / Notion** | Official EDU portals | **PyCharm Pro + DataSpell** (ideal for Data Science & AI), Figma Education, Notion Education Plus. | Activate directly with `@student.maastrichtuniversity.nl`. |
 
-### Holland / Maastricht University specifikus kedvezmények
+### Netherlands / Maastricht University Specific Perks
 
-* **SURFspot.nl – Universiteit Maastricht:** https://www.surfspot.nl/en/universiteit-maastricht
-  * Holland egyetemi szoftveráruház közvetlen UM belépéssel.
-  * Erősen kedvezményes licencek (Adobe Creative Cloud, SPSS, Parallels Desktop Mac-re, vírusirtók), valamint ingyenes eszközök és kurzusok (pl. Ableton Live EDU trial, online tanfolyamok).
+* **SURFspot.nl — Maastricht University:** https://www.surfspot.nl/en/universiteit-maastricht
+  * Dutch academic software portal with direct UM SSO login.
+  * Steeply discounted licenses (Adobe Creative Cloud, SPSS, Parallels Desktop for Mac, security tools) plus free student software and courses.
 
 ---
 
-## 2. Ajánlott 0 Ft-os, bankkártya-mentes hosting stack (Personal AI App)
+## 2. Recommended €0, Credit-Card-Free Hosting Stack (Cortex)
 
 ```text
 [iPhone PWA (Frontend)] ---> Vercel / Netlify / Cloudflare Pages (HTTPS, CDN)
          |
          v (Authorization: Bearer <API_TOKEN>)
-[FastAPI Backend]       ---> Render (Free Web Service, 750 óra/hó, Python/Docker)
+[FastAPI Backend]       ---> Render (Free Web Service, 750 hrs/mo, Python/Docker)
          |
-         +---> [Adatbázis] ---> Supabase (Free) vagy Neon (Free Postgres)
+         +---> [Database] ---> Supabase (Free) or Neon (Free Postgres)
          |
-[Cron / Briefing]       ---> GitHub Actions (reggel 8:30 briefing + óránkénti check)
+[Cron / Briefing]       ---> GitHub Actions (08:30 CET daily briefing + hourly monitors)
 ```
 
-| Réteg | Ajánlott szolgáltatás | Indoklás |
+| Layer | Recommended Provider | Rationale |
 | :--- | :--- | :--- |
-| **Frontend (iPhone PWA)** | **Vercel (Hobby)** / **Netlify** / **Cloudflare Pages** | Bankkártya-mentes, globális CDN, azonnali HTTPS (kötelező az iOS Service Worker és Web Push működéséhez), git-push alapú deploy. |
-| **Backend (FastAPI API)** | **Render (Free Web Service)** | Bankkártya-mentes, natív Python/Docker támogatás, HTTPS és környezeti változók alapból járnak, havi 750 ingyenes óra. |
-| **Ütemezett feladatok (Cron)** | **GitHub Actions (cron)** | Reggel 8:30-as proaktív briefing és óránkénti változásfigyelés futtatása 0 Ft-ért. |
-| **Adatbázis (Perzisztencia)** | **Supabase (Free)** vagy **Neon (Free Postgres)** | Állandó tárolás a VAPID push subscription JSON-öknek, cache-nek és chat történetnek. |
-| **Custom Domain (opcionális)** | **Namecheap / Name.com (GitHub Pack)** | 1 évig ingyenes saját domain + SSL a PWA-hoz. |
+| **Frontend (iPhone PWA)** | **Vercel (Hobby)** / **Netlify** / **Cloudflare Pages** | Credit-card-free, global CDN, automatic HTTPS (required for iOS Service Workers & Web Push), Git-push deploys. |
+| **Backend (FastAPI API)** | **Render (Free Web Service)** | Credit-card-free, native Python/Docker support, built-in HTTPS and environment variables, 750 free hours/month. |
+| **Scheduled Jobs (Cron)** | **GitHub Actions (cron)** | Runs the 08:30 morning briefing and periodic change checks at €0 cost. |
+| **Database (Persistence)** | **Supabase (Free)** or **Neon (Free Postgres)** | Persistent storage for VAPID push subscriptions, briefing history, cache, and chat state. |
+| **Custom Domain (optional)** | **Namecheap / Name.com (GitHub Pack)** | 1-year free custom domain + SSL for the PWA. |
 
-### Alternatíva alvó szerver (cold start) elkerülésére
-* **Azure for Students ($100/év):** Egy apró, mindig ébren lévő Linux VM vagy Azure Container Apps példány bankkártya nélkül is elfuttatható.
-* **Kötelező védelem:** Állíts be egy **$80-as budget alertet** a Cost Managementben, és tartsd fejben az éves diák-jogviszony megújítást.
+### Alternative to Avoid Cold Starts
+* **Azure for Students ($100/year):** Can run an always-on small Linux VM or Azure Container Apps instance with no credit card.
+* **Safety guardrail:** Configure an **$80 budget alert** in Azure Cost Management and track annual student verification renewal.
 
 ---
 
-## 3. Kritikus technikai buktatók és megoldások
+## 3. Critical Engineering Pitfalls & Mitigations
 
-1. **Cold Start (Render Free):**
-   * A szolgáltatás 15 perc inaktivitás után elalszik, az ébredés ~1 percet vesz igénybe.
-   * *Megoldás:* A PWA-ban jeleníts meg barátságos loading állapotot. A GitHub Actions cron workflow-ban állíts be 1–2 perces timeoutot és retry logikát a reggeli briefing hívásához.
+1. **Cold Starts (Render Free):**
+   * Free web services spin down after 15 minutes of inactivity; wakeup takes ~30–60 seconds.
+   * *Mitigation:* Display a friendly waking-up banner in the PWA (`#cold-start-banner`). In `scripts/run_briefing_job.py`, poll `/healthz` with retries before triggering `/api/cron/briefing`.
 
-2. **Efemer fájlrendszer (Adatvesztés):**
-   * A Render ingyenes példányain minden újrainduláskor és elalváskor törlődnek a helyi fájlok (beleértve a helyi SQLite adatbázist is).
-   * *Megoldás:* Semmilyen tartós állapotot (iOS push subscription, utoljára látott e-mail/Canvas ID-k, cache) ne tárolj helyi fájlban — mindent külső Postgres DB-be írj (Supabase / Neon).
+2. **Ephemeral Filesystem (Data Loss on Restart):**
+   * Render Free instances wipe local disk files (including local SQLite databases) on every restart/sleep cycle.
+   * *Mitigation:* Never rely on local files in production — persist all state (push subscriptions, briefings, last-seen IDs) in external Postgres via `DATABASE_URL`.
 
-3. **Render Free Postgres 30 napos korlát:**
-   * A Render ingyenes PostgreSQL adatbázisa 30 nap után lejár (utána 14 nap türelmi idő van törlés előtt).
-   * *Megoldás:* Ne használd a Render Postgres-ét hosszú távú tárolásra; válassz Supabase-t vagy Neon-t.
+3. **Render Free Postgres 30-Day Expiration:**
+   * Render's free PostgreSQL add-on expires after 30 days.
+   * *Mitigation:* Use Supabase Free or Neon Free Postgres for long-term persistence instead of Render's ephemeral free DB.
 
-4. **Biztonság (PSD2 bank + IMAP + CalDAV + Canvas tokenek):**
-   * *Megoldás:*
-     * Minden titkos kulcsot kizárólag a hosting platform **Environment Variables** és a **GitHub Secrets** tárolójában tarts.
-     * Védd le a FastAPI végpontokat egy erős, saját API tokennel (`Authorization: Bearer <TOKEN>` fejléc ellenőrzése `secrets.compare_digest` függvénnyel).
-     * A PWA az első belépéskor kérje be és mentse a tokent `localStorage`-ba.
+4. **Security (PSD2 Banking + IMAP + CalDAV + Canvas Tokens):**
+   * *Mitigation:*
+     * Store all credentials exclusively in platform **Environment Variables** and **GitHub Secrets** — never in Git.
+     * Protect all FastAPI endpoints with a strong `API_TOKEN` verified via `secrets.compare_digest` (`Authorization: Bearer <TOKEN>`).
+     * Store the token in `localStorage` on sign-in (with optional `HttpOnly` session cookie for same-origin deploys).

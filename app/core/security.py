@@ -102,7 +102,7 @@ class AuthManager:
         if len(q) >= self.RATE_MAX_FAILURES:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Túl sok hibás próbálkozás. Várj 10 percet.",
+                detail="Too many failed login attempts. Please wait 10 minutes.",
             )
 
     def record_failure(self, request: Request) -> None:
@@ -124,7 +124,7 @@ class AuthManager:
         if not expected:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="API_TOKEN (vagy APP_ACCESS_PIN) nincs beállítva a szerveren.",
+                detail="API_TOKEN (or APP_ACCESS_PIN) is not configured on the server.",
             )
         return secrets.compare_digest(candidate.strip(), expected)
 
@@ -147,7 +147,7 @@ class AuthManager:
         if not self.is_authenticated(request, settings):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Érvénytelen vagy hiányzó Authorization Bearer token.",
+                detail="Invalid or missing Authorization Bearer token.",
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
@@ -169,7 +169,7 @@ class AuthManager:
             return
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Érvénytelen cron kulcs vagy API token.",
+            detail="Invalid cron secret or API token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

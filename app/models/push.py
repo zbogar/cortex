@@ -20,9 +20,9 @@ class PushUnsubscribeRequest(BaseModel):
 
 
 class PushTestRequest(BaseModel):
-    title: str = Field(default="Cortex Teszt Értesítés", max_length=80)
+    title: str = Field(default="Cortex Test Notification", max_length=80)
     body: str = Field(
-        default="Működik az iPhone Web Push! Holnap 08:30-kor jön a reggeli briefing.",
+        default="Web Push is working! Your next morning briefing will arrive at 08:30.",
         max_length=180,
     )
     url: str = Field(default="/", max_length=200)

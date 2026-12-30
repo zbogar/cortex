@@ -1,7 +1,7 @@
 {
   "name": "Cortex — Personal AI",
   "short_name": "Cortex",
-  "description": "Zoli 24/7 proaktív iPhone AI asszisztense és reggeli briefingje.",
+  "description": "24/7 proactive Personal AI Assistant PWA with daily morning briefings and iOS Web Push.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

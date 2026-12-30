@@ -1,6 +1,6 @@
 /* Cortex Service Worker — App Shell Cache + iOS 16.4+ Native Web Push */
 
-const CACHE_NAME = "cortex-shell-v1";
+const CACHE_NAME = "cortex-shell-v3";
 const SHELL_ASSETS = [
   "/",
   "/static/css/styles.css",
@@ -48,8 +48,8 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let payload = {
-    title: "Cortex Reggeli Briefing",
-    body: "Elkészült a mai összefoglalód.",
+    title: "Cortex Morning Briefing",
+    body: "Your daily summary is ready.",
     url: "/",
     tag: "cortex-briefing"
   };

@@ -46,7 +46,7 @@ class AuthController:
             self.auth.record_failure(request)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Hibás API token / PIN kód.",
+                detail="Invalid API token or PIN.",
             )
         self.auth.clear_failures(request)
         token = self.auth.create_session_token(settings)

@@ -57,8 +57,8 @@ class BriefingService:
         snapshot: dict[str, dict[str, Any]],
         local_now: datetime.datetime,
     ) -> tuple[str, str, str]:
-        date_label = local_now.strftime("%Y.%m.%d.")
-        title = f"Reggeli briefing — {date_label}"
+        date_label = local_now.strftime("%Y-%m-%d")
+        title = f"Morning Briefing — {date_label}"
 
         cal = snapshot.get("icloud_calendar", {})
         canvas = snapshot.get("canvas_um", {})
@@ -72,42 +72,42 @@ class BriefingService:
         if cal.get("status") == "ok":
             today_ev = cal.get("data", {}).get("today_events", [])
             upcoming_ev = cal.get("data", {}).get("events", [])
-            push_parts.append(f"Naptár: {len(today_ev)} mai esemény")
-            lines = ["### Naptár (iCloud)"]
+            push_parts.append(f"Calendar: {len(today_ev)} today")
+            lines = ["### Calendar (iCloud)"]
             if today_ev:
                 for e in today_ev[:5]:
                     lines.append(
-                        f"- **{e.get('start', '')[11:16] or 'Egész nap'}** — {e.get('summary')} ({e.get('calendar')})"
+                        f"- **{e.get('start', '')[11:16] or 'All day'}** — {e.get('summary')} ({e.get('calendar')})"
                     )
             elif upcoming_ev:
-                lines.append("- Ma nincs rögzített esemény. Következő:")
+                lines.append("- No events scheduled today. Upcoming:")
                 for e in upcoming_ev[:3]:
                     lines.append(f"  - {e.get('start', '')[:16]} — {e.get('summary')}")
             else:
-                lines.append("- Nincs közelgő esemény a következő 7 napban.")
+                lines.append("- No upcoming events in the next 7 days.")
             sections.append("\n".join(lines))
 
         uni_lines: list[str] = []
         if canvas.get("status") == "ok":
             up = canvas.get("data", {}).get("upcoming", [])
             ann = canvas.get("data", {}).get("announcements", [])
-            push_parts.append(f"Canvas: {len(up)} határidő")
-            uni_lines.append("### Egyetem (UM Canvas & GitLab)")
+            push_parts.append(f"Canvas: {len(up)} due")
+            uni_lines.append("### University (UM Canvas & GitLab)")
             if up:
                 for item in up[:4]:
                     uni_lines.append(
-                        f"- **Határidő:** {item.get('title')} ({str(item.get('due_at', ''))[:16]})"
+                        f"- **Deadline:** {item.get('title')} ({str(item.get('due_at', ''))[:16]})"
                     )
             else:
-                uni_lines.append("- Nincs sürgős Canvas határidő a következő 14 napban.")
+                uni_lines.append("- No urgent Canvas deadlines in the next 14 days.")
             if ann:
-                uni_lines.append(f"- Legfrissebb hirdetmény: *{ann[0].get('title')}*")
+                uni_lines.append(f"- Latest announcement: *{ann[0].get('title')}*")
 
         if gitlab.get("status") == "ok":
             issues = gitlab.get("data", {}).get("open_issues", [])
             if not uni_lines:
-                uni_lines.append("### Egyetem (GitLab)")
-            uni_lines.append(f"- **GitLab nyitott issue-k:** {len(issues)} db")
+                uni_lines.append("### University (GitLab)")
+            uni_lines.append(f"- **Open GitLab issues:** {len(issues)}")
             for iss in issues[:3]:
                 uni_lines.append(f"  - #{iss.get('iid')} {iss.get('title')}")
         if uni_lines:
@@ -116,8 +116,8 @@ class BriefingService:
         if mail.get("status") == "ok":
             mdata = mail.get("data", {})
             total_unread = mdata.get("total_unread", 0)
-            push_parts.append(f"Mail: {total_unread} olvasatlan")
-            lines = [f"### Levelek ({total_unread} olvasatlan)"]
+            push_parts.append(f"Mail: {total_unread} unread")
+            lines = [f"### Mail ({total_unread} unread)"]
             for bucket_label, key in (
                 ("Maastricht", "gmail_maastricht_unread"),
                 ("Gmail", "gmail_inbox_unread"),
@@ -125,15 +125,15 @@ class BriefingService:
             ):
                 for m in (mdata.get(key) or [])[:3]:
                     lines.append(
-                        f"- [{bucket_label}] **{m.get('subject') or '(tárgy nélkül)'}** — {m.get('from', '')}"
+                        f"- [{bucket_label}] **{m.get('subject') or '(no subject)'}** — {m.get('from', '')}"
                     )
             if total_unread == 0:
-                lines.append("- Nincs olvasatlan levél.")
+                lines.append("- Inbox zero — no unread emails.")
             sections.append("\n".join(lines))
 
         if bank.get("status") == "ok":
             accs = bank.get("data", {}).get("accounts", [])
-            lines = ["### Pénzügyek (Read-Only)"]
+            lines = ["### Finances (Read-Only)"]
             for acc in accs[:5]:
                 bals = acc.get("balances") or []
                 if bals:
@@ -144,13 +144,13 @@ class BriefingService:
 
         if not sections:
             sections.append(
-                "### Még nincs bekötött adatforrás\n"
-                "- Töltsd ki a `.env` (vagy GitHub Secrets) kulcsokat az iCloud, Canvas, GitLab, Mail vagy Enable Banking csatlakoztatásához.\n"
-                "- A Cortex PWA, belépés és iOS Web Push már teljes értékűen működik!"
+                "### No Data Sources Connected Yet\n"
+                "- Configure your credentials in `.env` (or GitHub Secrets) to connect iCloud, Canvas, GitLab, Mail, or Enable Banking.\n"
+                "- The Cortex PWA, authentication, and iOS Web Push are already fully operational."
             )
-            push_body = "A Cortex PWA kész! Kösd be az adatforrásokat a .env-ben a teljes reggeli briefinghez."
+            push_body = "Cortex is ready! Connect your data sources in .env for your full morning briefing."
         else:
-            push_body = " • ".join(push_parts[:3]) or "Elkészült a mai reggeli összefoglalód."
+            push_body = " • ".join(push_parts[:3]) or "Your morning briefing is ready."
 
         return title, "\n\n".join(sections), push_body[:160]
 
@@ -173,15 +173,15 @@ class BriefingService:
             return fallback_title, fallback_md, fallback_push, "deterministic-fallback"
 
         prompt = (
-            "Te Zoli személyes AI asszisztense (Cortex) vagy. "
-            f"A mai helyi dátum és idő: {local_now.strftime('%Y-%m-%d %H:%M %Z')}.\n"
-            "Készíts tömör, jól áttekinthető, barátságos magyar nyelvű reggeli briefinget az alábbi JSON adatforrások alapján.\n"
-            "Szabályok:\n"
-            "1. Csak a valós adatokat írd le, ne találj ki eseményt vagy összeget.\n"
-            "2. A nem konfigurált ('unconfigured') forrásokat csak röviden vagy egyáltalán ne említsd.\n"
-            "3. Adj vissza SZIGORÚAN egy JSON objektumot pontosan ezzel a 3 mezővel:\n"
-            '   {"title": "rövid cím (max 45 karakter)", "summary_markdown": "tömör Markdown összefoglaló szekciókkal (### Naptár, ### Egyetem, ### Levelek, ### Pénzügyek)", "push_body": "1-2 mondatos iOS push előnézet, max 150 karakter, emoji oké"}\n\n'
-            f"ADATFORRÁSOK:\n{json.dumps(snapshot, ensure_ascii=False)[:24000]}"
+            "You are Cortex, a concise, proactive personal AI assistant. "
+            f"Current local date and time: {local_now.strftime('%Y-%m-%d %H:%M %Z')}.\n"
+            "Write a clear, structured, friendly morning briefing in English based strictly on the JSON data snapshot below.\n"
+            "Rules:\n"
+            "1. Only report facts present in the data; never fabricate events, deadlines, emails, or amounts.\n"
+            "2. Briefly skip or omit any source whose status is 'unconfigured'.\n"
+            "3. Return STRICTLY a JSON object with exactly these 3 fields:\n"
+            '   {"title": "short title (max 45 chars)", "summary_markdown": "concise Markdown summary with sections (### Calendar, ### University, ### Mail, ### Finances)", "push_body": "1-2 sentence iOS push preview, max 150 chars"}\n\n'
+            f"DATA SNAPSHOT:\n{json.dumps(snapshot, ensure_ascii=False)[:24000]}"
         )
 
         try:

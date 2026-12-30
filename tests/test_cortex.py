@@ -221,9 +221,9 @@ def test_postgres_adapter_activation_via_database_url() -> None:
         saved_id = repo.save_briefing(
             date_key="2026-12-30",
             generated_at="2026-12-30T07:30:00+00:00",
-            title="Reggeli briefing",
-            summary_markdown="### Naptár\n- Teszt",
-            push_body="Teszt push",
+            title="Morning Briefing",
+            summary_markdown="### Calendar\n- Test event",
+            push_body="Test push",
             payload={},
             model_used="gemini-2.5-flash",
         )
@@ -277,3 +277,122 @@ def test_render_cold_start_wakeup_and_transient_retry() -> None:
     assert calls["health"] == 2
     assert calls["cron"] == 2
     assert result["briefing_id"] == 7
+
+
+def test_phase2_dashboard_overview_and_weekly_spending(client: TestClient) -> None:
+    headers = {"Authorization": "Bearer super-secret-bearer-token-2026"}
+    assert client.get("/api/dashboard/overview").status_code == 401
+
+    fake_cal = {
+        "events": [
+            {
+                "calendar": "University",
+                "summary": "DACS Lecture",
+                "start": "2026-12-30T10:00:00+01:00",
+                "end": "2026-12-30T12:00:00+01:00",
+                "all_day": False,
+                "location": "UNS40",
+            }
+        ],
+        "today_events": [
+            {
+                "calendar": "University",
+                "summary": "DACS Lecture",
+                "start": "2026-12-30T10:00:00+01:00",
+                "end": "2026-12-30T12:00:00+01:00",
+                "all_day": False,
+            }
+        ],
+        "today_count": 1,
+        "upcoming_count": 1,
+    }
+    fake_bank = {
+        "accounts": [
+            {"bank": "ING", "iban": "NL00INGB0001", "balances": [{"amount": "420.50", "currency": "EUR"}]}
+        ],
+        "recent_transactions": [
+            {"date": "2026-12-29", "bank": "ING", "amount": "-12.50", "currency": "EUR", "counterparty": "Albert Heijn"},
+            {"date": "2026-12-28", "bank": "ING", "amount": "-7.50", "currency": "EUR", "counterparty": "Coffee"},
+            {"date": "2026-12-27", "bank": "Revolut", "amount": "+50.00", "currency": "EUR", "counterparty": "Friend"},
+        ],
+    }
+
+    from app.models.connector import ConnectorResult
+
+    with (
+        patch.object(
+            ICloudCalendarConnector,
+            "fetch_summary",
+            return_value=ConnectorResult(source="icloud_calendar", status="ok", data=fake_cal),
+        ),
+        patch.object(
+            EnableBankingConnector,
+            "fetch_summary",
+            return_value=ConnectorResult(source="banking_eb", status="ok", data=fake_bank),
+        ),
+    ):
+        resp = client.get("/api/dashboard/overview", headers=headers)
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["calendar"]["status"] == "ok"
+    assert body["calendar"]["upcoming_events"][0]["color"].startswith("#")
+    assert body["finances"]["read_only"] is True
+    assert body["finances"]["weekly_spending"] == {"EUR": 20.0}
+    assert "university" in body
+
+
+def test_phase2_approval_gated_calendar_creation_and_payment_qr(client: TestClient) -> None:
+    headers = {"Authorization": "Bearer super-secret-bearer-token-2026"}
+
+    # Unconfirmed write MUST be rejected (approval-gated rule)
+    unconfirmed = client.post(
+        "/api/dashboard/calendar/events",
+        headers=headers,
+        json={
+            "summary": "Unconfirmed Meeting",
+            "start_iso": "2026-12-30T14:00",
+            "end_iso": "2026-12-30T15:00",
+            "confirmed": False,
+        },
+    )
+    assert unconfirmed.status_code == 400
+
+    # Confirmed write delegates to ICloudCalendarConnector.create_event
+    with patch.object(
+        ICloudCalendarConnector,
+        "create_event",
+        return_value={
+            "uid": "ev-123",
+            "calendar": "Personal",
+            "summary": "Confirmed Study",
+            "start": "2026-12-30T14:00",
+            "end": "2026-12-30T15:00",
+        },
+    ) as mock_create:
+        ok = client.post(
+            "/api/dashboard/calendar/events",
+            headers=headers,
+            json={
+                "summary": "Confirmed Study",
+                "start_iso": "2026-12-30T14:00",
+                "end_iso": "2026-12-30T15:00",
+                "calendar_name": "Personal",
+                "confirmed": True,
+            },
+        )
+        assert ok.status_code == 200
+        assert ok.json()["created"] is True
+        assert ok.json()["event"]["uid"] == "ev-123"
+        mock_create.assert_called_once()
+
+    # 1-tap Revolut.me QR generator
+    qr_res = client.post(
+        "/api/dashboard/payment-qr",
+        headers=headers,
+        json={"amount": 15.5, "currency": "EUR", "note": "Lunch", "mode": "revolut"},
+    )
+    assert qr_res.status_code == 200
+    qr_body = qr_res.json()
+    assert qr_body["url"] == "https://revolut.me/bogarz/eur15.5/Lunch"
+    assert qr_body["qr_data_url"].startswith("data:image/png;base64,")

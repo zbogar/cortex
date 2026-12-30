@@ -32,9 +32,50 @@
   const connectorsGrid = $("connectors-grid");
   const devicesCountPill = $("devices-count-pill");
 
+  // Phase 2 Dashboard elements
+  const refreshDashboardBtn = $("refresh-dashboard-btn");
+  const toggleEventFormBtn = $("toggle-event-form-btn");
+  const newEventForm = $("new-event-form");
+  const evSummary = $("ev-summary");
+  const evStart = $("ev-start");
+  const evEnd = $("ev-end");
+  const evCalendar = $("ev-calendar");
+  const evLocation = $("ev-location");
+  const evDescription = $("ev-description");
+  const evConfirmBox = $("ev-confirm-box");
+  const evConfirmSummary = $("ev-confirm-summary");
+  const evConfirmSubmitBtn = $("ev-confirm-submit-btn");
+  const evConfirmCancelBtn = $("ev-confirm-cancel-btn");
+  const evFeedback = $("ev-feedback");
+  const dashCalMeta = $("dash-cal-meta");
+  const dashCalPills = $("dash-cal-pills");
+  const dashCalList = $("dash-cal-list");
+  const dashUniMeta = $("dash-uni-meta");
+  const dashUniBadge = $("dash-uni-badge");
+  const dashUniContent = $("dash-uni-content");
+  const dashFinMeta = $("dash-fin-meta");
+  const dashBankAccounts = $("dash-bank-accounts");
+  const dashBankSpending = $("dash-bank-spending");
+  const dashBankTxs = $("dash-bank-txs");
+  const paymentQrForm = $("payment-qr-form");
+  const qrAmount = $("qr-amount");
+  const qrCurrency = $("qr-currency");
+  const qrMode = $("qr-mode");
+  const qrNote = $("qr-note");
+  const qrFeedback = $("qr-feedback");
+  const qrResult = $("qr-result");
+  const qrImage = $("qr-image");
+  const qrLink = $("qr-link");
+  const qrCopyBtn = $("qr-copy-btn");
+
   let swRegistration = null;
   let currentSubscription = null;
   let activeSlowRequests = 0;
+  let dashboardLoaded = false;
+  let dashboardData = null;
+  let selectedCalendarFilter = "";
+  let pendingEventPayload = null;
+  let lastQrUrl = "";
 
   // --- Token & API Base Helpers ---
 
@@ -197,7 +238,7 @@
       if (!resp.ok) {
         if (resp.status === 401 && path !== "/api/auth/login" && path !== "/api/auth/me") {
           saveToken("");
-          showLogin("Lejárt vagy érvénytelen API token. Jelentkezz be újra.");
+          showLogin("Expired or invalid API token. Please sign in again.");
         }
         throw new Error(data.detail || `HTTP ${resp.status}`);
       }
@@ -232,7 +273,7 @@
   function showApp() {
     loginScreen.classList.add("hidden");
     appShell.classList.remove("hidden");
-    const fmt = new Intl.DateTimeFormat("hu-HU", {
+    const fmt = new Intl.DateTimeFormat("en-US", {
       weekday: "long",
       month: "long",
       day: "numeric",
@@ -248,10 +289,10 @@
 
     if (ios && !standalone) {
       iosInstallGuide.classList.remove("hidden");
-      pushBadge.textContent = "Főképernyő kell";
+      pushBadge.textContent = "Home Screen Needed";
       pushBadge.className = "pill pill-warn";
       pushStatusText.textContent =
-        "iPhone-on a Safari csak Főképernyőre mentett PWA-ban engedi a push értesítéseket.";
+        "On iPhone, Safari only allows Web Push notifications from an app added to the Home Screen.";
       enablePushBtn.disabled = true;
       testPushBtn.disabled = true;
       return;
@@ -260,9 +301,9 @@
     iosInstallGuide.classList.add("hidden");
 
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-      pushBadge.textContent = "Nem támogatott";
+      pushBadge.textContent = "Unsupported";
       pushBadge.className = "pill pill-muted";
-      pushStatusText.textContent = "Ez a böngésző nem támogatja a Web Push API-t (HTTPS vagy localhost kell).";
+      pushStatusText.textContent = "This browser does not support the Web Push API (requires HTTPS or localhost).";
       enablePushBtn.disabled = true;
       testPushBtn.disabled = true;
       return;
@@ -274,34 +315,34 @@
       currentSubscription = await swRegistration.pushManager.getSubscription();
       updatePushUI();
     } catch (err) {
-      pushBadge.textContent = "SW hiba";
+      pushBadge.textContent = "SW Error";
       pushBadge.className = "pill pill-warn";
-      pushStatusText.textContent = `Service Worker hiba: ${err.message}`;
+      pushStatusText.textContent = `Service Worker error: ${err.message}`;
     }
   }
 
   function updatePushUI() {
     const perm = typeof Notification !== "undefined" ? Notification.permission : "default";
     if (currentSubscription && perm === "granted") {
-      pushBadge.textContent = "Aktív";
+      pushBadge.textContent = "Active";
       pushBadge.className = "pill pill-ok";
-      pushStatusText.textContent = "Ez az eszköz fogadja a 08:30-as reggeli briefing értesítéseket.";
-      enablePushBtn.textContent = "Újraszinkronizálás";
+      pushStatusText.textContent = "This device receives daily 08:30 morning briefing notifications.";
+      enablePushBtn.textContent = "Resync Device";
       enablePushBtn.disabled = false;
       testPushBtn.disabled = false;
       disablePushBtn.classList.remove("hidden");
     } else if (perm === "denied") {
-      pushBadge.textContent = "Tiltva";
+      pushBadge.textContent = "Blocked";
       pushBadge.className = "pill pill-warn";
-      pushStatusText.textContent = "Az értesítések tiltva vannak a rendszerbeállításokban.";
+      pushStatusText.textContent = "Notifications are blocked in your browser or system settings.";
       enablePushBtn.disabled = true;
       testPushBtn.disabled = true;
       disablePushBtn.classList.add("hidden");
     } else {
-      pushBadge.textContent = "Kikapcsolva";
+      pushBadge.textContent = "Off";
       pushBadge.className = "pill pill-muted";
-      pushStatusText.textContent = "Kapcsold be a natív iPhone értesítéseket egy koppintással.";
-      enablePushBtn.textContent = "Értesítések bekapcsolása";
+      pushStatusText.textContent = "Enable native iPhone or browser push notifications with one tap.";
+      enablePushBtn.textContent = "Enable Notifications";
       enablePushBtn.disabled = false;
       testPushBtn.disabled = true;
       disablePushBtn.classList.add("hidden");
@@ -321,14 +362,14 @@
       // iOS requires Notification.requestPermission() directly inside user tap handler
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        showFeedback(pushFeedback, "Az értesítési engedély nem lett megadva.", true);
+        showFeedback(pushFeedback, "Notification permission was not granted.", true);
         updatePushUI();
         return;
       }
 
       const vapidInfo = await apiFetch("/api/push/vapid-public-key");
       if (!vapidInfo.configured || !vapidInfo.public_key) {
-        throw new Error("A szerveren nincs beállítva a VAPID_PUBLIC_KEY.");
+        throw new Error("VAPID_PUBLIC_KEY is not configured on the server.");
       }
 
       let sub = await swRegistration.pushManager.getSubscription();
@@ -350,10 +391,11 @@
 
       currentSubscription = sub;
       updatePushUI();
-      devicesCountPill.textContent = `${res.devices_count} eszköz`;
-      showFeedback(pushFeedback, "Push értesítések aktívak! Nyomd meg a Teszt Push gombot.");
+      const deviceWord = res.devices_count === 1 ? "device" : "devices";
+      devicesCountPill.textContent = `${res.devices_count} ${deviceWord}`;
+      showFeedback(pushFeedback, "Push notifications enabled! Tap Test Push to verify.");
     } catch (err) {
-      showFeedback(pushFeedback, `Hiba: ${err.message}`, true);
+      showFeedback(pushFeedback, `Error: ${err.message}`, true);
       updatePushUI();
     }
   }
@@ -372,9 +414,9 @@
       }
       updatePushUI();
       await loadStatus();
-      showFeedback(pushFeedback, "Értesítések kikapcsolva ezen az eszközön.");
+      showFeedback(pushFeedback, "Notifications disabled on this device.");
     } catch (err) {
-      showFeedback(pushFeedback, `Kikapcsolási hiba: ${err.message}`, true);
+      showFeedback(pushFeedback, `Disable failed: ${err.message}`, true);
     }
   }
 
@@ -387,13 +429,14 @@
         body: JSON.stringify({}),
       });
       if (res.sent > 0) {
-        showFeedback(pushFeedback, `Teszt értesítés elküldve (${res.sent} eszközre)!`);
+        const deviceWord = res.sent === 1 ? "device" : "devices";
+        showFeedback(pushFeedback, `Test notification sent to ${res.sent} ${deviceWord}!`);
       } else {
-        const errMsg = (res.errors && res.errors[0]) || "Nem sikerült kiküldeni.";
+        const errMsg = (res.errors && res.errors[0]) || "Failed to send test notification.";
         showFeedback(pushFeedback, errMsg, true);
       }
     } catch (err) {
-      showFeedback(pushFeedback, `Teszt push hiba: ${err.message}`, true);
+      showFeedback(pushFeedback, `Test push error: ${err.message}`, true);
     } finally {
       testPushBtn.disabled = !currentSubscription;
     }
@@ -403,19 +446,19 @@
 
   function renderBriefing(briefing) {
     if (!briefing) {
-      briefingTitle.textContent = "Reggeli Briefing";
-      briefingMeta.textContent = "Még nincs mentett briefing";
+      briefingTitle.textContent = "Morning Briefing";
+      briefingMeta.textContent = "No saved briefing yet";
       briefingBody.innerHTML =
-        '<p class="muted">Koppints a <strong>Frissítés</strong> gombra az első reggeli briefing elkészítéséhez.</p>';
+        '<p class="muted">Tap <strong>Refresh</strong> to generate your first morning briefing.</p>';
       return;
     }
-    briefingTitle.textContent = briefing.title || "Reggeli Briefing";
+    briefingTitle.textContent = briefing.title || "Morning Briefing";
     const dt = briefing.generated_at ? new Date(briefing.generated_at) : null;
     const dtStr = dt
-      ? dt.toLocaleString("hu-HU", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      ? dt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : "";
     const modelLabel =
-      briefing.model_used === "deterministic-fallback" ? "Alap összefoglaló" : briefing.model_used;
+      briefing.model_used === "deterministic-fallback" ? "Structured summary" : briefing.model_used;
     briefingMeta.textContent = `${dtStr} • ${modelLabel}`;
     briefingBody.innerHTML = renderSimpleMarkdown(briefing.summary_markdown);
   }
@@ -425,21 +468,21 @@
       const data = await apiFetch("/api/briefing");
       renderBriefing(data.briefing);
     } catch (err) {
-      briefingMeta.textContent = `Betöltési hiba: ${err.message}`;
+      briefingMeta.textContent = `Load error: ${err.message}`;
     }
   }
 
   async function refreshBriefing() {
     refreshBriefingBtn.disabled = true;
-    refreshBriefingBtn.textContent = "Frissítés…";
+    refreshBriefingBtn.textContent = "Refreshing…";
     try {
       const data = await apiFetch("/api/briefing/refresh", { method: "POST" });
       renderBriefing(data.briefing);
     } catch (err) {
-      briefingMeta.textContent = `Hiba: ${err.message}`;
+      briefingMeta.textContent = `Error: ${err.message}`;
     } finally {
       refreshBriefingBtn.disabled = false;
-      refreshBriefingBtn.textContent = "Frissítés";
+      refreshBriefingBtn.textContent = "Refresh";
     }
   }
 
@@ -447,9 +490,10 @@
     try {
       const st = await apiFetch("/api/status");
       const dbLabel = st.storage_backend === "postgres" ? "Postgres" : "SQLite";
-      devicesCountPill.textContent = `${st.push_devices} eszköz • ${dbLabel}`;
+      const deviceWord = st.push_devices === 1 ? "device" : "devices";
+      devicesCountPill.textContent = `${st.push_devices} ${deviceWord} • ${dbLabel}`;
       const labels = [
-        ["iCloud Naptár", st.connectors.icloud_calendar],
+        ["iCloud Calendar", st.connectors.icloud_calendar],
         ["UM Canvas", st.connectors.canvas_um],
         ["UM GitLab", st.connectors.gitlab_um],
         ["Yahoo Mail", st.connectors.yahoo_mail],
@@ -463,12 +507,262 @@
           ([name, ok]) =>
             `<div class="connector-tile">
               <span>${escapeHtml(name)}</span>
-              <span class="dot ${ok ? "dot-on" : "dot-off"}" title="${ok ? "Beállítva" : "Nincs beállítva"}"></span>
+              <span class="dot ${ok ? "dot-on" : "dot-off"}" title="${ok ? "Configured" : "Not configured"}"></span>
             </div>`
         )
         .join("");
     } catch (_err) {
       // Handled by apiFetch
+    }
+  }
+
+  // --- Phase 2: Interactive Dashboard ---
+
+  function setDefaultEventTimes() {
+    if (!evStart || !evEnd || evStart.value) return;
+    const start = new Date();
+    start.setMinutes(0, 0, 0);
+    start.setHours(start.getHours() + 1);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+    const toLocalInput = (d) =>
+      new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    evStart.value = toLocalInput(start);
+    evEnd.value = toLocalInput(end);
+  }
+
+  function renderDashboardCalendar(cal) {
+    if (!cal) return;
+    if (cal.status === "unconfigured") {
+      dashCalMeta.textContent = "iCloud Calendar is not configured";
+      dashCalPills.innerHTML = "";
+      dashCalList.innerHTML = '<p class="muted small">Configure ICLOUD_EMAIL &amp; ICLOUD_APP_PASSWORD in .env.</p>';
+      return;
+    }
+    if (cal.status === "error") {
+      dashCalMeta.textContent = `Calendar error: ${cal.error || "failed"}`;
+      return;
+    }
+
+    const cals = cal.calendars || [];
+    const events = cal.upcoming_events || [];
+    const todayCount = (cal.today_events || []).length;
+    dashCalMeta.textContent = `${todayCount} today • ${events.length} upcoming (7 days)`;
+
+    if (evCalendar) {
+      const prev = evCalendar.value;
+      evCalendar.innerHTML =
+        '<option value="">Default iCloud Calendar</option>' +
+        cals.map((c) => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join("");
+      evCalendar.value = prev;
+    }
+
+    const pills = [
+      `<button type="button" class="cal-pill ${selectedCalendarFilter === "" ? "active" : ""}" data-cal="">All</button>`,
+      ...cals.map(
+        (c) =>
+          `<button type="button" class="cal-pill ${selectedCalendarFilter === c.name ? "active" : ""}" data-cal="${escapeHtml(c.name)}">
+            <span class="cal-dot" style="background:${escapeHtml(c.color)}"></span>${escapeHtml(c.name)}
+          </button>`
+      ),
+    ];
+    dashCalPills.innerHTML = pills.join("");
+    dashCalPills.querySelectorAll(".cal-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedCalendarFilter = btn.dataset.cal || "";
+        renderDashboardCalendar(cal);
+      });
+    });
+
+    const filtered = selectedCalendarFilter
+      ? events.filter((e) => e.calendar === selectedCalendarFilter)
+      : events;
+
+    if (!filtered.length) {
+      dashCalList.innerHTML = '<p class="muted small">No upcoming events for this filter.</p>';
+      return;
+    }
+
+    dashCalList.innerHTML = filtered
+      .slice(0, 15)
+      .map((ev) => {
+        const startText = ev.all_day ? `${(ev.start || "").slice(0, 10)} (All day)` : (ev.start || "").slice(0, 16).replace("T", " ");
+        const loc = ev.location ? ` • ${escapeHtml(ev.location)}` : "";
+        return `<div class="dash-item" style="border-left: 3px solid ${escapeHtml(ev.color || "#38bdf8")}">
+          <div class="dash-item-title">${escapeHtml(ev.summary)}</div>
+          <div class="muted small">${escapeHtml(startText)} • ${escapeHtml(ev.calendar || "")}${loc}</div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  function renderDashboardUniversity(uni) {
+    if (!uni) return;
+    const canvas = uni.canvas || {};
+    const gitlab = uni.gitlab || {};
+    const mail = uni.mail || {};
+
+    const deadlines = canvas.upcoming || [];
+    const announcements = canvas.announcements || [];
+    const issues = gitlab.open_issues || [];
+    const unreadTotal = mail.total_unread || 0;
+
+    dashUniBadge.textContent = `${deadlines.length} due • ${issues.length} issues`;
+    dashUniMeta.textContent = `${unreadTotal} unread mail • ${(gitlab.project && gitlab.project.path) || "GitLab"}`;
+
+    const parts = [];
+
+    parts.push("<h3>Canvas Deadlines</h3>");
+    if (canvas.status === "unconfigured") {
+      parts.push('<p class="muted small">UM Canvas is not configured.</p>');
+    } else if (!deadlines.length) {
+      parts.push('<p class="muted small">No upcoming Canvas deadlines in the next 14 days.</p>');
+    } else {
+      parts.push(
+        deadlines
+          .slice(0, 6)
+          .map(
+            (d) => `<div class="dash-item">
+              <div class="dash-item-title">${escapeHtml(d.title)}</div>
+              <div class="muted small">${escapeHtml(String(d.due_at || "").slice(0, 16).replace("T", " "))}${d.course ? " • " + escapeHtml(d.course) : ""}</div>
+            </div>`
+          )
+          .join("")
+      );
+    }
+
+    if (announcements.length) {
+      parts.push("<h3>Latest Announcements</h3>");
+      parts.push(
+        announcements
+          .slice(0, 3)
+          .map(
+            (a) => `<div class="dash-item">
+              <div class="dash-item-title">${escapeHtml(a.title)}</div>
+              <div class="muted small">${escapeHtml((a.excerpt || "").slice(0, 120))}</div>
+            </div>`
+          )
+          .join("")
+      );
+    }
+
+    parts.push("<h3>GitLab Open Issues</h3>");
+    if (gitlab.status === "unconfigured") {
+      parts.push('<p class="muted small">UM GitLab is not configured.</p>');
+    } else if (!issues.length) {
+      parts.push('<p class="muted small">No open GitLab issues.</p>');
+    } else {
+      parts.push(
+        issues
+          .slice(0, 6)
+          .map(
+            (i) => `<div class="dash-item">
+              <div class="dash-item-title">#${escapeHtml(i.iid)} ${escapeHtml(i.title)}</div>
+              <div class="muted small">${(i.labels || []).map(escapeHtml).join(", ") || "open"}</div>
+            </div>`
+          )
+          .join("")
+      );
+    }
+
+    parts.push(`<h3>Unread Mail (${unreadTotal})</h3>`);
+    const mailBuckets = [
+      ["Maastricht", mail.maastricht_unread || []],
+      ["Gmail", mail.gmail_unread || []],
+      ["Yahoo", mail.yahoo_unread || []],
+    ];
+    const mailRows = [];
+    for (const [label, list] of mailBuckets) {
+      for (const m of list.slice(0, 4)) {
+        mailRows.push(
+          `<div class="dash-item">
+            <div class="dash-item-title">[${escapeHtml(label)}] ${escapeHtml(m.subject || "(no subject)")}</div>
+            <div class="muted small">${escapeHtml(m.from || "")}</div>
+          </div>`
+        );
+      }
+    }
+    if (mail.status === "unconfigured") {
+      parts.push('<p class="muted small">Email sync is not configured.</p>');
+    } else if (!mailRows.length) {
+      parts.push('<p class="muted small">Inbox zero — no unread emails.</p>');
+    } else {
+      parts.push(mailRows.join(""));
+    }
+
+    dashUniContent.innerHTML = parts.join("");
+  }
+
+  function renderDashboardFinances(fin) {
+    if (!fin) return;
+    if (fin.revolut_tag) {
+      dashFinMeta.textContent = `Enable Banking (Read-Only) • revolut.me/${fin.revolut_tag}`;
+    }
+
+    if (fin.status === "unconfigured") {
+      dashBankAccounts.innerHTML = '<p class="muted small">Enable Banking is not configured.</p>';
+      dashBankSpending.textContent = "";
+      dashBankTxs.innerHTML = "";
+      return;
+    }
+    if (fin.status === "error") {
+      dashBankAccounts.innerHTML = `<p class="error-text">${escapeHtml(fin.error || "Banking error")}</p>`;
+      return;
+    }
+
+    const accounts = fin.accounts || [];
+    dashBankAccounts.innerHTML = accounts.length
+      ? accounts
+          .map((acc) => {
+            const b0 = (acc.balances || [])[0];
+            const balText = b0 ? `${b0.amount} ${b0.currency}` : acc.error || "No balance";
+            return `<div class="dash-item dash-row">
+              <div>
+                <div class="dash-item-title">${escapeHtml(acc.bank || acc.name || "Account")}</div>
+                <div class="muted small">${escapeHtml(acc.iban || acc.country || "")}</div>
+              </div>
+              <strong>${escapeHtml(balText)}</strong>
+            </div>`;
+          })
+          .join("")
+      : '<p class="muted small">No linked accounts found.</p>';
+
+    const spending = fin.weekly_spending || {};
+    const spendParts = Object.entries(spending).map(([cur, val]) => `${val.toFixed(2)} ${cur}`);
+    dashBankSpending.textContent = spendParts.length
+      ? `7-day spending: ${spendParts.join(" • ")}`
+      : "No outgoing transactions in the last 7 days.";
+
+    const txs = fin.recent_transactions || [];
+    dashBankTxs.innerHTML = txs
+      .slice(0, 8)
+      .map(
+        (tx) => `<div class="dash-item dash-row">
+          <div>
+            <div class="dash-item-title">${escapeHtml(tx.counterparty || "(unknown)")}</div>
+            <div class="muted small">${escapeHtml(tx.date || "")} • ${escapeHtml(tx.bank || "")}</div>
+          </div>
+          <span class="small">${escapeHtml(tx.amount)} ${escapeHtml(tx.currency)}</span>
+        </div>`
+      )
+      .join("");
+  }
+
+  async function loadDashboard() {
+    if (!refreshDashboardBtn) return;
+    refreshDashboardBtn.disabled = true;
+    refreshDashboardBtn.textContent = "Loading…";
+    try {
+      const data = await apiFetch("/api/dashboard/overview");
+      dashboardData = data;
+      dashboardLoaded = true;
+      renderDashboardCalendar(data.calendar);
+      renderDashboardUniversity(data.university);
+      renderDashboardFinances(data.finances);
+    } catch (err) {
+      dashCalMeta.textContent = `Dashboard error: ${err.message}`;
+    } finally {
+      refreshDashboardBtn.disabled = false;
+      refreshDashboardBtn.textContent = "Refresh";
     }
   }
 
@@ -481,8 +775,136 @@
       document.querySelectorAll(".tab-panel").forEach((panel) => {
         panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
       });
+      if (target === "dashboard" && !dashboardLoaded) {
+        loadDashboard();
+      }
     });
   });
+
+  if (refreshDashboardBtn) {
+    refreshDashboardBtn.addEventListener("click", loadDashboard);
+  }
+
+  if (toggleEventFormBtn && newEventForm) {
+    toggleEventFormBtn.addEventListener("click", () => {
+      newEventForm.classList.toggle("hidden");
+      evConfirmBox.classList.add("hidden");
+      evFeedback.classList.add("hidden");
+      setDefaultEventTimes();
+    });
+  }
+
+  if (newEventForm) {
+    newEventForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      evFeedback.classList.add("hidden");
+      const summary = evSummary.value.trim();
+      const startIso = evStart.value;
+      const endIso = evEnd.value;
+      if (!summary || !startIso || !endIso) {
+        showFeedback(evFeedback, "Please fill in title, start, and end time.", true);
+        return;
+      }
+      pendingEventPayload = {
+        summary,
+        start_iso: startIso,
+        end_iso: endIso,
+        calendar_name: evCalendar.value || "",
+        location: evLocation.value.trim(),
+        description: evDescription.value.trim(),
+        all_day: false,
+        confirmed: true,
+      };
+      evConfirmSummary.textContent = `Confirm creating "${summary}" (${startIso.replace("T", " ")} → ${endIso.replace("T", " ")}) in ${pendingEventPayload.calendar_name || "Default iCloud Calendar"}?`;
+      evConfirmBox.classList.remove("hidden");
+    });
+  }
+
+  if (evConfirmCancelBtn) {
+    evConfirmCancelBtn.addEventListener("click", () => {
+      pendingEventPayload = null;
+      evConfirmBox.classList.add("hidden");
+    });
+  }
+
+  if (evConfirmSubmitBtn) {
+    evConfirmSubmitBtn.addEventListener("click", async () => {
+      if (!pendingEventPayload) return;
+      evConfirmSubmitBtn.disabled = true;
+      try {
+        const res = await apiFetch("/api/dashboard/calendar/events", {
+          method: "POST",
+          body: JSON.stringify(pendingEventPayload),
+        });
+        pendingEventPayload = null;
+        evConfirmBox.classList.add("hidden");
+        newEventForm.reset();
+        setDefaultEventTimes();
+        showFeedback(evFeedback, `Saved "${res.event.summary}" to ${res.event.calendar || "iCloud"}!`);
+        await loadDashboard();
+      } catch (err) {
+        showFeedback(evFeedback, `Could not create event: ${err.message}`, true);
+      } finally {
+        evConfirmSubmitBtn.disabled = false;
+      }
+    });
+  }
+
+  document.querySelectorAll(".quick-amt-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (qrAmount) qrAmount.value = btn.dataset.amt || "10";
+      if (qrCurrency) qrCurrency.value = "EUR";
+      if (qrMode) qrMode.value = "revolut";
+      if (paymentQrForm) paymentQrForm.requestSubmit();
+    });
+  });
+
+  if (paymentQrForm) {
+    paymentQrForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      qrFeedback.classList.add("hidden");
+      const amount = parseFloat(qrAmount.value);
+      if (!amount || amount <= 0) {
+        showFeedback(qrFeedback, "Enter a valid amount greater than 0.", true);
+        return;
+      }
+      try {
+        const res = await apiFetch("/api/dashboard/payment-qr", {
+          method: "POST",
+          body: JSON.stringify({
+            amount,
+            currency: qrCurrency.value,
+            note: qrNote.value.trim(),
+            mode: qrMode.value,
+          }),
+        });
+        qrImage.src = res.qr_data_url;
+        lastQrUrl = res.url || res.payload || "";
+        if (res.url) {
+          qrLink.href = res.url;
+          qrLink.textContent = res.url;
+          qrLink.classList.remove("hidden");
+        } else {
+          qrLink.classList.add("hidden");
+        }
+        qrResult.classList.remove("hidden");
+      } catch (err) {
+        showFeedback(qrFeedback, `QR error: ${err.message}`, true);
+      }
+    });
+  }
+
+  if (qrCopyBtn) {
+    qrCopyBtn.addEventListener("click", async () => {
+      if (!lastQrUrl) return;
+      try {
+        await navigator.clipboard.writeText(lastQrUrl);
+        showFeedback(qrFeedback, "Copied payment link to clipboard!");
+      } catch (_err) {
+        showFeedback(qrFeedback, lastQrUrl);
+      }
+    });
+  }
 
   // --- Event Listeners ---
 
@@ -539,11 +961,11 @@
         showLogin(
           me.auth_configured
             ? ""
-            : "A szerveren még nincs beállítva az API_TOKEN (vagy APP_ACCESS_PIN)."
+            : "API_TOKEN (or APP_ACCESS_PIN) is not configured on the server yet."
         );
       }
     } catch (err) {
-      showLogin(`Kapcsolódási hiba: ${err.message}`);
+      showLogin(`Connection error: ${err.message}`);
     }
   }
 

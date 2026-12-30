@@ -104,7 +104,7 @@ class PushService:
                 "failed": 0,
                 "removed": 0,
                 "total": 0,
-                "errors": ["Nincs regisztrált push eszköz."],
+                "errors": ["No registered push devices found."],
             }
 
         payload = {"title": title, "body": body, "url": url, "tag": tag}

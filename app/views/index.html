@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -19,7 +19,7 @@
   <!-- Cold-Start Waking Banner (Render Free ~30-60s wakeup) -->
   <div id="cold-start-banner" class="cold-start-banner hidden" role="status" aria-live="polite">
     <span class="spinner" aria-hidden="true"></span>
-    <span>A szerver ébred (Render Free cold start, kb. 30–60 mp)…</span>
+    <span>Waking up server (Render Free cold start, ~30–60s)…</span>
   </div>
 
   <!-- Lock / API Token Login Screen -->
@@ -27,7 +27,7 @@
     <section class="glass-card login-card">
       <div class="brand-mark">C</div>
       <h1>Cortex</h1>
-      <p class="muted">Add meg az API tokent (vagy PIN-t) a személyes briefinghez.</p>
+      <p class="muted">Enter your API token (or PIN) to access your personal briefing.</p>
       <form id="login-form" autocomplete="off">
         <label class="sr-only" for="pin-input">API Token / PIN</label>
         <input
@@ -39,16 +39,16 @@
           autofocus
         />
         <details class="advanced-box">
-          <summary>Backend szerver URL (opcionális — Vercel/Render split)</summary>
+          <summary>Backend server URL (optional — Vercel/Render split)</summary>
           <input
             id="api-base-input"
             type="text"
             inputmode="url"
-            placeholder="https://cortex-backend.onrender.com (üresen = saját szerver)"
+            placeholder="https://cortex-backend.onrender.com (blank = same origin)"
           />
         </details>
         <button id="login-btn" type="submit" class="btn btn-primary full-width">
-          Belépés
+          Sign In
         </button>
       </form>
       <p id="login-error" class="error-text hidden" role="alert"></p>
@@ -62,10 +62,10 @@
         <span class="mini-mark">C</span>
         <div>
           <div class="app-title">Cortex</div>
-          <div id="today-subtitle" class="app-subtitle">Személyes AI Asszisztens</div>
+          <div id="today-subtitle" class="app-subtitle">Personal AI Assistant</div>
         </div>
       </div>
-      <button id="logout-btn" class="btn btn-ghost btn-sm" title="Kijelentkezés">Kilépés</button>
+      <button id="logout-btn" class="btn btn-ghost btn-sm" title="Sign out">Sign Out</button>
     </header>
 
     <main class="content">
@@ -75,31 +75,31 @@
         <article class="glass-card push-card">
           <div class="card-header">
             <div>
-              <h2>iPhone Push Értesítések</h2>
-              <p id="push-status-text" class="muted small">Állapot ellenőrzése…</p>
+              <h2>iPhone Push Notifications</h2>
+              <p id="push-status-text" class="muted small">Checking status…</p>
             </div>
             <span id="push-badge" class="pill pill-muted">…</span>
           </div>
 
           <!-- Shown automatically on iPhone Safari if NOT launched from Home Screen -->
           <div id="ios-install-guide" class="callout hidden">
-            <strong>iOS Főképernyő mód szükséges:</strong>
+            <strong>iOS Home Screen mode required:</strong>
             <ol>
-              <li>Koppints lent a Safari <strong>Megosztás</strong> (Share) gombra.</li>
-              <li>Válaszd a <strong>Főképernyőhöz adás</strong> (Add to Home Screen) opciót.</li>
-              <li>Nyisd meg a <strong>Cortex</strong> ikont a főképernyőről, majd kapcsold be itt az értesítéseket!</li>
+              <li>Tap the Safari <strong>Share</strong> button at the bottom.</li>
+              <li>Select <strong>Add to Home Screen</strong>.</li>
+              <li>Open the <strong>Cortex</strong> icon from your Home Screen, then enable notifications here.</li>
             </ol>
           </div>
 
           <div class="btn-row">
             <button id="enable-push-btn" class="btn btn-primary">
-              Értesítések bekapcsolása
+              Enable Notifications
             </button>
             <button id="test-push-btn" class="btn btn-secondary" disabled>
-              Teszt Push
+              Test Push
             </button>
             <button id="disable-push-btn" class="btn btn-ghost hidden">
-              Kikapcsolás
+              Disable
             </button>
           </div>
           <p id="push-feedback" class="feedback-text hidden"></p>
@@ -109,54 +109,155 @@
         <article class="glass-card briefing-card">
           <div class="card-header">
             <div>
-              <h2 id="briefing-title">Reggeli Briefing</h2>
-              <p id="briefing-meta" class="muted small">Még nincs betöltve</p>
+              <h2 id="briefing-title">Morning Briefing</h2>
+              <p id="briefing-meta" class="muted small">Not loaded yet</p>
             </div>
             <button id="refresh-briefing-btn" class="btn btn-secondary btn-sm">
-              Frissítés
+              Refresh
             </button>
           </div>
           <div id="briefing-body" class="briefing-body">
-            <p class="muted">Koppints a <strong>Frissítés</strong> gombra az első reggeli briefing legenerálásához.</p>
+            <p class="muted">Tap <strong>Refresh</strong> to generate your first morning briefing.</p>
           </div>
         </article>
 
         <!-- Connector Health Card -->
         <article class="glass-card">
           <div class="card-header">
-            <h2>Bekötött adatforrások</h2>
-            <span id="devices-count-pill" class="pill pill-muted">0 eszköz</span>
+            <h2>Connected Data Sources</h2>
+            <span id="devices-count-pill" class="pill pill-muted">0 devices</span>
           </div>
           <div id="connectors-grid" class="connectors-grid"></div>
         </article>
       </section>
 
-      <!-- Tab 2: Dashboard Preview (Phase 2) -->
+      <!-- Tab 2: Interactive Dashboard (Phase 2) -->
       <section id="tab-dashboard" class="tab-panel hidden">
+        <!-- Card 2.1: Today & Upcoming (iCloud Calendar + Approval-Gated New Event) -->
         <article class="glass-card">
-          <h2>Interaktív Dashboard — 2. Fázis</h2>
-          <p class="muted">
-            Ide érkeznek a következő fázisban az élő kártyák: színes iCloud naptár + gyors eseményfelvétel,
-            UM Canvas &amp; GitLab radar, valamint ING / Revolut / OTP egyenlegek és 1-koppintásos
-            <code>revolut.me/bogarz</code> QR generátor.
-          </p>
+          <div class="card-header">
+            <div>
+              <h2>Today &amp; Upcoming</h2>
+              <p id="dash-cal-meta" class="muted small">iCloud Calendar (next 7 days)</p>
+            </div>
+            <div class="btn-row-inline">
+              <button id="toggle-event-form-btn" class="btn btn-primary btn-sm">+ New Event</button>
+              <button id="refresh-dashboard-btn" class="btn btn-secondary btn-sm">Refresh</button>
+            </div>
+          </div>
+
+          <!-- Approval-gated New Event Form -->
+          <form id="new-event-form" class="dash-form hidden" autocomplete="off">
+            <input id="ev-summary" type="text" placeholder="Event title (e.g., DACS Study Session)" required />
+            <div class="dash-grid-2">
+              <label class="muted small">Start
+                <input id="ev-start" type="datetime-local" required />
+              </label>
+              <label class="muted small">End
+                <input id="ev-end" type="datetime-local" required />
+              </label>
+            </div>
+            <div class="dash-grid-2">
+              <select id="ev-calendar">
+                <option value="">Default iCloud Calendar</option>
+              </select>
+              <input id="ev-location" type="text" placeholder="Location (optional)" />
+            </div>
+            <input id="ev-description" type="text" placeholder="Notes (optional)" />
+            <div id="ev-confirm-box" class="callout hidden">
+              <p id="ev-confirm-summary" class="small"></p>
+              <div class="btn-row">
+                <button id="ev-confirm-submit-btn" type="button" class="btn btn-primary btn-sm">Confirm &amp; Save to iCloud</button>
+                <button id="ev-confirm-cancel-btn" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="ev-review-btn" type="submit" class="btn btn-secondary btn-sm">Review Event</button>
+            </div>
+            <p id="ev-feedback" class="feedback-text hidden"></p>
+          </form>
+
+          <div id="dash-cal-pills" class="pill-row"></div>
+          <div id="dash-cal-list" class="dash-list">
+            <p class="muted small">Open this tab or tap Refresh to load calendar events.</p>
+          </div>
+        </article>
+
+        <!-- Card 2.2: University Radar (UM Canvas + Maastricht Mail + GitLab) -->
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2>University Radar</h2>
+              <p id="dash-uni-meta" class="muted small">UM Canvas • GitLab • Mail</p>
+            </div>
+            <span id="dash-uni-badge" class="pill pill-muted">…</span>
+          </div>
+          <div id="dash-uni-content" class="dash-list">
+            <p class="muted small">Loading university deadlines, GitLab issues, and unread emails…</p>
+          </div>
+        </article>
+
+        <!-- Card 2.3: Finances (Read-Only Banking + 1-Tap Revolut.me / SEPA QR) -->
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2>Finances</h2>
+              <p id="dash-fin-meta" class="muted small">Enable Banking • Strictly Read-Only</p>
+            </div>
+            <span class="pill pill-ok">Read-Only</span>
+          </div>
+          <div id="dash-bank-accounts" class="dash-list"></div>
+          <div id="dash-bank-spending" class="muted small"></div>
+          <div id="dash-bank-txs" class="dash-list"></div>
+
+          <hr class="dash-divider" />
+          <h3>Quick Payment Link &amp; QR</h3>
+          <form id="payment-qr-form" class="dash-form" autocomplete="off">
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm quick-amt-btn" data-amt="5">€5</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-amt-btn" data-amt="10">€10</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-amt-btn" data-amt="20">€20</button>
+              <button type="button" class="btn btn-ghost btn-sm quick-amt-btn" data-amt="50">€50</button>
+            </div>
+            <div class="dash-grid-3">
+              <input id="qr-amount" type="number" step="0.01" min="0.01" placeholder="Amount" value="10" required />
+              <select id="qr-currency">
+                <option value="EUR">EUR</option>
+                <option value="HUF">HUF</option>
+                <option value="USD">USD</option>
+                <option value="GBP">GBP</option>
+              </select>
+              <select id="qr-mode">
+                <option value="revolut">revolut.me</option>
+                <option value="sepa">SEPA QR</option>
+              </select>
+            </div>
+            <input id="qr-note" type="text" placeholder="Note / reference (e.g., Dinner)" />
+            <button id="qr-generate-btn" type="submit" class="btn btn-primary btn-sm">Generate Link &amp; QR</button>
+          </form>
+          <p id="qr-feedback" class="feedback-text hidden"></p>
+          <div id="qr-result" class="qr-result hidden">
+            <img id="qr-image" alt="Payment QR Code" class="qr-img" />
+            <a id="qr-link" href="#" target="_blank" rel="noopener noreferrer" class="small"></a>
+            <button id="qr-copy-btn" type="button" class="btn btn-secondary btn-sm">Copy Link</button>
+          </div>
         </article>
       </section>
 
       <!-- Tab 3: AI Chat Preview (Phase 3) -->
       <section id="tab-chat" class="tab-panel hidden">
         <article class="glass-card">
-          <h2>Gemini AI Chat — 3. Fázis</h2>
+          <h2>Gemini AI Chat — Phase 3</h2>
           <p class="muted">
-            A 3. fázisban itt kérdezhetsz élőben a naptáradra, egyetemi határidőidre és banki költéseidre,
-            valamint jóváhagyás után új iCloud eseményeket és proaktív figyelőket is kezelhetsz.
+            Coming in Phase 3: ask live questions across your calendar, university deadlines, emails, and
+            spending, and trigger approval-gated actions such as creating iCloud events or proactive monitors.
           </p>
         </article>
       </section>
     </main>
 
     <!-- iOS-style Bottom Tab Bar -->
-    <nav class="tab-bar" aria-label="Fő navigáció">
+    <nav class="tab-bar" aria-label="Primary navigation">
       <button class="tab-btn active" data-tab="briefing">
         <span class="tab-icon">☀️</span>
         <span>Briefing</span>

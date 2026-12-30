@@ -81,7 +81,7 @@ class PushController:
         if not settings.vapid_public_key or not settings.vapid_private_key:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="VAPID kulcsok nincsenek beállítva (.env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).",
+                detail="VAPID keys are not configured (.env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY).",
             )
         repo = self.repo_dep(settings)
         return self.push_service.broadcast(

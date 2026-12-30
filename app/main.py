@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.controllers import (
     AuthController,
     BriefingController,
+    DashboardController,
     PushController,
     SystemController,
     ViewController,
@@ -18,6 +19,7 @@ from app.core.config import Settings, get_settings
 from app.core.database import CortexRepository
 from app.core.security import AuthManager, auth_manager
 from app.services.briefing_service import BriefingService
+from app.services.dashboard_service import DashboardService
 from app.services.push_service import PushService
 
 VIEWS_DIR = Path(__file__).resolve().parent / "views"
@@ -31,11 +33,13 @@ class CortexApplication:
         *,
         auth: AuthManager | None = None,
         briefing_service: BriefingService | None = None,
+        dashboard_service: DashboardService | None = None,
         push_service: PushService | None = None,
         views_dir: Path = VIEWS_DIR,
     ) -> None:
         self.auth = auth or auth_manager
         self.briefing_service = briefing_service or BriefingService()
+        self.dashboard_service = dashboard_service or DashboardService()
         self.push_service = push_service or PushService()
         self.views_dir = views_dir
 
@@ -81,6 +85,10 @@ class CortexApplication:
                 repo_dep=self.repository_for,
                 briefing_service=self.briefing_service,
                 push_service=self.push_service,
+            ),
+            DashboardController(
+                auth=self.auth,
+                dashboard_service=self.dashboard_service,
             ),
             PushController(
                 auth=self.auth,
