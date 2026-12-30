@@ -64,7 +64,7 @@ class CortexApplication:
         settings_boot = get_settings()
         fastapi_app = FastAPI(
             title="Cortex — Personal AI App",
-            version="0.3.0",
+            version="1.0.0",
             docs_url=None,
             redoc_url=None,
         )
