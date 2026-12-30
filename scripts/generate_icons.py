@@ -1,4 +1,8 @@
-"""Generate crisp dark-mode Cortex PWA PNG icons (180x180, 192x192, 512x512)."""
+"""Generate full-bleed warm-obsidian Cortex PWA PNG icons (180x180, 192x192, 512x512).
+
+Full-bleed square canvas lets iOS apply its native squircle mask cleanly without
+double-framing or inner border artifacts in dark/tinted Home Screen modes.
+"""
 
 from __future__ import annotations
 
@@ -10,63 +14,42 @@ from PIL import Image, ImageDraw
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ICONS_DIR = PROJECT_ROOT / "app" / "views" / "static" / "icons"
 
+GROUND_RGB = (17, 17, 16)       # #111110 warm obsidian
+AMBER_RGB = (226, 135, 67)      # #E28743 instrument amber
+INK_RGB = (242, 240, 234)       # #F2F0EA warm off-white
+
 
 def draw_icon(size: int) -> Image.Image:
-    # Draw at 4x supersampling for silky smooth anti-aliased curves
+    # 4x supersampling for crisp anti-aliased curves
     scale = 4
     s = size * scale
-    img = Image.new("RGBA", (s, s), (9, 12, 20, 255))
+    img = Image.new("RGB", (s, s), GROUND_RGB)
     draw = ImageDraw.Draw(img)
 
-    # Diagonal gradient rounded badge
-    pad = int(s * 0.08)
-    radius = int(s * 0.24)
-    for y in range(pad, s - pad):
-        t = (y - pad) / max(1, (s - 2 * pad))
-        r = int(91 + (124 - 91) * t)
-        g = int(140 + (58 - 140) * t)
-        b = int(255 + (237 - 255) * t)
-        draw.line([(pad, y), (s - pad, y)], fill=(r, g, b, 255))
-
-    mask = Image.new("L", (s, s), 0)
-    mask_draw = ImageDraw.Draw(mask)
-    mask_draw.rounded_rectangle(
-        [pad, pad, s - pad, s - pad], radius=radius, fill=255
-    )
-    bg = Image.new("RGBA", (s, s), (9, 12, 20, 255))
-    bg.paste(img, (0, 0), mask)
-    draw = ImageDraw.Draw(bg)
-
-    # Crisp geometric 'C' arc with rounded endcaps + small neural accent dot
+    # Full-proportion geometric 'C' arc centered in safe area (matches native iOS icon weight)
     cx, cy = s / 2.0, s / 2.0
-    arc_r = s * 0.255
-    stroke = max(12, int(s * 0.095))
+    arc_r = s * 0.305
+    stroke = max(16, int(s * 0.118))
     bbox = [cx - arc_r, cy - arc_r, cx + arc_r, cy + arc_r]
-    start_deg = 42
-    end_deg = 318
-    draw.arc(bbox, start=start_deg, end=end_deg, fill=(255, 255, 255, 255), width=stroke)
+    start_deg = 44
+    end_deg = 316
+    draw.arc(bbox, start=start_deg, end=end_deg, fill=AMBER_RGB, width=stroke)
 
-    # Rounded endcaps on the 'C' arc
+    # Smooth rounded endcaps on the 'C' arc
     r_mid = arc_r - stroke / 2.0
     cap_r = stroke / 2.0
     for deg in (start_deg, end_deg):
         rad = math.radians(deg)
         ex = cx + r_mid * math.cos(rad)
         ey = cy + r_mid * math.sin(rad)
-        draw.ellipse(
-            [ex - cap_r, ey - cap_r, ex + cap_r, ey + cap_r],
-            fill=(255, 255, 255, 255),
-        )
+        draw.ellipse([ex - cap_r, ey - cap_r, ex + cap_r, ey + cap_r], fill=AMBER_RGB)
 
-    # Subtle glowing center-right neural dot
-    dot_r = s * 0.048
-    dx = cx + s * 0.14
-    draw.ellipse(
-        [dx - dot_r, cy - dot_r, dx + dot_r, cy + dot_r],
-        fill=(186, 230, 253, 255),
-    )
+    # Crisp instrument telemetry dot at center-right
+    dot_r = s * 0.056
+    dx = cx + s * 0.145
+    draw.ellipse([dx - dot_r, cy - dot_r, dx + dot_r, cy + dot_r], fill=INK_RGB)
 
-    return bg.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
+    return img.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def main() -> None:

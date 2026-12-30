@@ -19,12 +19,6 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <!-- Cold-Start Waking Banner (Render Free ~30-60s wakeup) -->
-  <div id="cold-start-banner" class="cold-start-banner hidden" role="status" aria-live="polite">
-    <span class="spinner" aria-hidden="true"></span>
-    <span>Waking server (Render Free cold start, ~30–60s)…</span>
-  </div>
-
   <!-- Lock / API Token Login Screen -->
   <main id="login-screen" class="screen screen-center hidden">
     <section class="glass-card login-card">
@@ -89,6 +83,15 @@
           <span class="lamp-item"><span class="lamp-dot"></span>AI</span>
         </div>
         <span id="telemetry-storage" class="tabular">SYNC…</span>
+      </div>
+
+      <!-- Inline non-overlapping sync / cold-start status strip -->
+      <div id="cold-start-banner" class="cold-start-banner hidden" role="status" aria-live="polite">
+        <span class="cold-start-left">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="cold-start-text">Syncing live data…</span>
+        </span>
+        <button id="cold-start-dismiss" type="button" class="cold-start-dismiss" aria-label="Dismiss status">×</button>
       </div>
     </header>
 
@@ -176,14 +179,12 @@
             <label class="muted small" for="ev-summary">Title
               <input id="ev-summary" name="summary" type="text" placeholder="e.g., DACS Study Session" required />
             </label>
-            <div class="dash-grid-2">
-              <label class="muted small" for="ev-start">Start
-                <input id="ev-start" name="start_iso" type="datetime-local" required />
-              </label>
-              <label class="muted small" for="ev-end">End
-                <input id="ev-end" name="end_iso" type="datetime-local" required />
-              </label>
-            </div>
+            <label class="muted small" for="ev-start">Start
+              <input id="ev-start" name="start_iso" type="datetime-local" required />
+            </label>
+            <label class="muted small" for="ev-end">End
+              <input id="ev-end" name="end_iso" type="datetime-local" required />
+            </label>
             <div class="dash-grid-2">
               <label class="muted small" for="ev-calendar">Calendar
                 <select id="ev-calendar" name="calendar_name">
@@ -316,13 +317,17 @@
         <article class="glass-card">
           <div class="card-header">
             <div>
-              <h2>Proactive Change Monitors</h2>
-              <p id="monitor-meta" class="muted small tabular">Canvas • GitLab • Incoming transfers</p>
+              <h2>Background Alerts</h2>
+              <p id="monitor-meta" class="muted small tabular">Hourly checks • Canvas • GitLab • Transfers</p>
             </div>
             <button id="monitor-run-btn" class="btn btn-secondary btn-sm">Check Now</button>
           </div>
+          <p class="muted small">
+            Runs hourly in the background and sends an iPhone push only when a new Canvas announcement,
+            deadline, GitLab issue, or incoming bank transfer appears.
+          </p>
           <div id="monitor-status-body" class="dash-list" aria-live="polite">
-            <p class="muted small">Loading monitor status…</p>
+            <p class="muted small">Loading alert status…</p>
           </div>
           <p id="monitor-feedback" class="feedback-text hidden" aria-live="polite"></p>
         </article>

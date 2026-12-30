@@ -7,6 +7,8 @@
   const API_BASE_STORAGE_KEY = "cortex_api_base";
 
   const coldStartBanner = $("cold-start-banner");
+  const coldStartText = $("cold-start-text");
+  const coldStartDismiss = $("cold-start-dismiss");
   const loginScreen = $("login-screen");
   const appShell = $("app-shell");
   const loginForm = $("login-form");
@@ -236,19 +238,29 @@
       headers["Authorization"] = `Bearer ${token}`;
     }
 
-    // Show friendly Render Free cold-start indicator if request takes >2.5s
+    // Non-overlapping sync strip after 3.5s, waking note after 10s, and hard 35s abort timeout
     let markedSlow = false;
     const slowTimer = setTimeout(() => {
       markedSlow = true;
       activeSlowRequests += 1;
+      if (coldStartText) coldStartText.textContent = "Syncing live data…";
       if (coldStartBanner) coldStartBanner.classList.remove("hidden");
-    }, 2500);
+    }, 3500);
+
+    const wakeTimer = setTimeout(() => {
+      if (coldStartText) coldStartText.textContent = "Waking cloud server (~30s)…";
+    }, 10000);
+
+    const controller = new AbortController();
+    const timeoutMs = typeof options.timeoutMs === "number" ? options.timeoutMs : 35000;
+    const abortTimer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
       const resp = await fetch(url, {
         credentials: base ? "omit" : "same-origin",
         ...options,
         headers,
+        signal: controller.signal,
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
@@ -259,8 +271,15 @@
         throw new Error(data.detail || `HTTP ${resp.status}`);
       }
       return data;
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        throw new Error("Request timed out — tap Refresh to retry.");
+      }
+      throw err;
     } finally {
       clearTimeout(slowTimer);
+      clearTimeout(wakeTimer);
+      clearTimeout(abortTimer);
       if (markedSlow) {
         activeSlowRequests = Math.max(0, activeSlowRequests - 1);
         if (activeSlowRequests === 0 && coldStartBanner) {
@@ -913,7 +932,10 @@
       ? new Date(st.last_checked_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : "Never";
     const c = st.tracked_counts || {};
-    monitorMeta.textContent = st.initialized ? `Last checked: ${last}` : "Baseline not initialized yet";
+    monitorMeta.textContent = st.initialized ? `Last checked: ${last}` : "Not initialized yet — tap Enable Baseline";
+    if (monitorRunBtn) {
+      monitorRunBtn.textContent = st.initialized ? "Check Now" : "Enable Baseline";
+    }
     const alerts = st.recent_alerts || [];
     const summaryHtml = `<div class="dash-item small muted">
       Tracked: ${c.canvas_announcements || 0} Canvas announcements • ${c.canvas_deadlines || 0} deadlines • ${c.gitlab_issues || 0} GitLab issues • ${c.incoming_transfers || 0} incoming transfers
@@ -1167,6 +1189,12 @@
     saveToken("");
     showLogin();
   });
+
+  if (coldStartDismiss && coldStartBanner) {
+    coldStartDismiss.addEventListener("click", () => {
+      coldStartBanner.classList.add("hidden");
+    });
+  }
 
   enablePushBtn.addEventListener("click", enablePush);
   disablePushBtn.addEventListener("click", disablePush);

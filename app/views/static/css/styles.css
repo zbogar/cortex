@@ -366,6 +366,9 @@ input[type="number"],
 input[type="datetime-local"],
 select {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  display: block;
   padding: 10px 12px;
   border-radius: var(--radius-control);
   border: 1px solid var(--rule-strong);
@@ -721,6 +724,12 @@ select:focus-visible {
   gap: var(--intra-sm);
 }
 
+@media (max-width: 440px) {
+  .dash-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .dash-grid-3 {
   display: grid;
   grid-template-columns: 1.2fr 0.85fr 1fr;
@@ -869,25 +878,43 @@ select:focus-visible {
   stroke-linejoin: round;
 }
 
-/* Cold-Start Wakeup Banner & Advanced Settings */
+/* Inline Non-Overlapping Sync / Cold-Start Status Strip */
 .cold-start-banner {
-  position: fixed;
-  top: calc(10px + var(--safe-top));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--intra-sm);
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.cold-start-left {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  border: 1px solid var(--accent);
+  min-width: 0;
+}
+
+.cold-start-dismiss {
+  background: transparent;
+  border: 0;
+  color: var(--ink-3);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: var(--radius-tag);
+}
+
+.cold-start-dismiss:hover {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
-  max-width: calc(100vw - 24px);
 }
 
 .spinner {
