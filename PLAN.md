@@ -29,5 +29,5 @@ A zero-cost, credit-card-free, 24/7 proactive personal AI assistant for iPhone b
 - [x] **AI Chat Tab:** Gemini function calling (`ChatService` + `ChatController`) over live iCloud Calendar, UM Canvas, GitLab, Mail, and Read-Only Banking, with server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) and offline intent fallback.
 - [x] **Proactive Change Monitors (`.github/workflows/proactive-monitors.yml` + `scripts/run_monitor_job.py`):** baseline-first change detection across UM Canvas announcements/deadlines, GitLab issues, and incoming bank transfers — pushes ONLY when a real change occurs.
 
-## Phase 4 — UI / Design System Overhaul
-- [ ] Redesign frontend styling / component library once design plugins and visual direction are finalized.
+## Phase 4 — UI / Design System Overhaul (DONE)
+- [x] Redesigned Cortex PWA (`app/views/`) using the `anti-slop-ajonai` Decision Sheet: warm-obsidian & matte-graphite instrument palette (`#111110` / `#1A1917` / `#E28743` amber signal), tonal elevation with zero glass/shadow contradictions, live mono telemetry strip signature, custom SVG navigation icons, URL-hash tab state, tabular financial numerals, and complete `:focus-visible` / `:active` / `::selection` / `prefers-reduced-motion` interaction states verified with `check.mjs`.

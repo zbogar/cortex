@@ -31,6 +31,8 @@
   const refreshBriefingBtn = $("refresh-briefing-btn");
   const connectorsGrid = $("connectors-grid");
   const devicesCountPill = $("devices-count-pill");
+  const telemetryLamps = $("telemetry-lamps");
+  const telemetryStorage = $("telemetry-storage");
 
   // Phase 2 Dashboard elements
   const refreshDashboardBtn = $("refresh-dashboard-btn");
@@ -503,9 +505,30 @@
   async function loadStatus() {
     try {
       const st = await apiFetch("/api/status");
-      const dbLabel = st.storage_backend === "postgres" ? "Postgres" : "SQLite";
+      const dbLabel = st.storage_backend === "postgres" ? "PG" : "SQLITE";
       const deviceWord = st.push_devices === 1 ? "device" : "devices";
       devicesCountPill.textContent = `${st.push_devices} ${deviceWord} • ${dbLabel}`;
+
+      if (telemetryStorage) {
+        telemetryStorage.textContent = `${dbLabel} • ${st.push_devices} PUSH`;
+      }
+      if (telemetryLamps) {
+        const lamps = [
+          ["CAL", st.connectors.icloud_calendar, "on"],
+          ["UNI", st.connectors.canvas_um, "on"],
+          ["GIT", st.connectors.gitlab_um, "on"],
+          ["MAIL", st.connectors.yahoo_mail || st.connectors.gmail_maastricht, "on"],
+          ["BANK", st.connectors.banking_eb, "on"],
+          ["AI", st.gemini_configured, "accent"],
+        ];
+        telemetryLamps.innerHTML = lamps
+          .map(
+            ([code, ok, cls]) =>
+              `<span class="lamp-item" title="${escapeHtml(code)}: ${ok ? "online" : "offline"}"><span class="lamp-dot ${ok ? cls : ""}"></span>${escapeHtml(code)}</span>`
+          )
+          .join("");
+      }
+
       const labels = [
         ["iCloud Calendar", st.connectors.icloud_calendar],
         ["UM Canvas", st.connectors.canvas_um],
@@ -732,9 +755,9 @@
             return `<div class="dash-item dash-row">
               <div>
                 <div class="dash-item-title">${escapeHtml(acc.bank || acc.name || "Account")}</div>
-                <div class="muted small">${escapeHtml(acc.iban || acc.country || "")}</div>
+                <div class="muted small tabular">${escapeHtml(acc.iban || acc.country || "")}</div>
               </div>
-              <strong>${escapeHtml(balText)}</strong>
+              <strong class="dash-amount">${escapeHtml(balText)}</strong>
             </div>`;
           })
           .join("")
@@ -742,22 +765,24 @@
 
     const spending = fin.weekly_spending || {};
     const spendParts = Object.entries(spending).map(([cur, val]) => `${val.toFixed(2)} ${cur}`);
+    dashBankSpending.classList.remove("hidden");
     dashBankSpending.textContent = spendParts.length
-      ? `7-day spending: ${spendParts.join(" • ")}`
-      : "No outgoing transactions in the last 7 days.";
+      ? `7-DAY SPENDING: ${spendParts.join(" • ")}`
+      : "7-DAY SPENDING: 0.00";
 
     const txs = fin.recent_transactions || [];
     dashBankTxs.innerHTML = txs
       .slice(0, 8)
-      .map(
-        (tx) => `<div class="dash-item dash-row">
+      .map((tx) => {
+        const isCredit = String(tx.amount || "").startsWith("+");
+        return `<div class="dash-item dash-row">
           <div>
             <div class="dash-item-title">${escapeHtml(tx.counterparty || "(unknown)")}</div>
-            <div class="muted small">${escapeHtml(tx.date || "")} • ${escapeHtml(tx.bank || "")}</div>
+            <div class="muted small tabular">${escapeHtml(tx.date || "")} • ${escapeHtml(tx.bank || "")}</div>
           </div>
-          <span class="small">${escapeHtml(tx.amount)} ${escapeHtml(tx.currency)}</span>
-        </div>`
-      )
+          <span class="dash-amount small ${isCredit ? "dash-amount-in" : ""}">${escapeHtml(tx.amount)} ${escapeHtml(tx.currency)}</span>
+        </div>`;
+      })
       .join("");
   }
 
@@ -780,22 +805,36 @@
     }
   }
 
-  // --- Tabs ---
+  // --- Tabs (URL hash synced for back/forward & deep links) ---
+
+  function activateTab(target, pushHash = true) {
+    const valid = ["briefing", "dashboard", "chat"].includes(target) ? target : "briefing";
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const active = b.dataset.tab === valid;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-current", active ? "page" : "false");
+    });
+    document.querySelectorAll(".tab-panel").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.id !== `tab-${valid}`);
+    });
+    if (pushHash && window.location.hash !== `#${valid}`) {
+      history.replaceState(null, "", `#${valid}`);
+    }
+    if (valid === "dashboard" && !dashboardLoaded) {
+      loadDashboard();
+    }
+    if (valid === "chat" && !chatLoaded) {
+      loadChatAndMonitors();
+    }
+  }
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.tab;
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      document.querySelectorAll(".tab-panel").forEach((panel) => {
-        panel.classList.toggle("hidden", panel.id !== `tab-${target}`);
-      });
-      if (target === "dashboard" && !dashboardLoaded) {
-        loadDashboard();
-      }
-      if (target === "chat" && !chatLoaded) {
-        loadChatAndMonitors();
-      }
-    });
+    btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+  });
+
+  window.addEventListener("hashchange", () => {
+    const fromHash = (window.location.hash || "").replace(/^#/, "");
+    if (fromHash) activateTab(fromHash, false);
   });
 
   // --- Phase 3: AI Chat & Proactive Monitors ---
@@ -1138,6 +1177,10 @@
 
   async function bootstrapAuthenticated() {
     showApp();
+    const initialTab = (window.location.hash || "").replace(/^#/, "");
+    if (initialTab && ["briefing", "dashboard", "chat"].includes(initialTab)) {
+      activateTab(initialTab, false);
+    }
     await Promise.all([loadStatus(), loadBriefing(), initPushState()]);
   }
 

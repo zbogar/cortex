@@ -25,9 +25,10 @@ Zoli's zero-cost, credit-card-free, 24/7 proactive **iPhone PWA + Python Cloud A
   - `ChatService` (`app/services/chat_service.py`) + `MonitorService` (`app/services/monitor_service.py`) + `ChatController` (`app/controllers/chat_controller.py`, `/api/chat/*`, `/api/monitors/*`, `/api/cron/monitor`) + `app/models/chat.py`.
   - Gemini function calling over live connectors + strict server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) + offline intent fallback when `GEMINI_API_KEY` is unset.
   - Proactive hourly change monitor (`.github/workflows/proactive-monitors.yml` + `scripts/run_monitor_job.py`): silent baseline on first run, pushes ONLY on new Canvas announcements/deadlines, GitLab issues, or incoming bank credits.
-- **Next Steps:**
-  1. **0 Ft Cloud Deploy:** Supabase/Neon `DATABASE_URL` + Render Free backend + Vercel/Cloudflare Pages `app/views/` + GitHub Secrets + optional free `GEMINI_API_KEY`.
-  2. **Phase 4 (Deferred):** Styling/CSS overhaul after installing UI/design plugins (do NOT spend time reworking CSS until requested).
+- **Phase 4 (Anti-Slop UI Overhaul) — DONE:**
+  - Installed `anti-slop-ajonai` global skill (`C:\Users\Windows 11\.agents\skills\anti-slop-ajonai`) and redesigned `app/views/` (warm-obsidian graphite + signal amber instrument aesthetic, live mono telemetry strip, custom SVG nav icons, tabular numerals, URL-hash tabs, full focus/active/reduced-motion states, 0 errors & 0 warnings in `check.mjs`).
+- **Cloud Deployment — LIVE (`https://cortex-jscn.onrender.com`):**
+  - Neon Free Postgres (`DATABASE_URL`), Render Free Web Service (`Auto-Deploy: On Commit`), `gemini-2.5-flash`, VAPID Web Push, 5/6 live connectors, and GitHub Actions 24/7 cron (`APP_BASE_URL` + `CRON_SECRET`).
 
 ## Architecture & Stack
 - **Backend / API & AI (OOP MVC):** Python 3.12 (`app/main.py` — FastAPI + `google-genai` + `pywebpush` VAPID + `psycopg` 3 / SQLite)
