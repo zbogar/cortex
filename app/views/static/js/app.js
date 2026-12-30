@@ -175,16 +175,51 @@
       .replace(/'/g, "&#39;");
   }
 
+  function safeHttpUrl(url) {
+    const raw = String(url || "").trim();
+    if (/^https?:\/\/\S+$/i.test(raw)) return raw;
+    return "";
+  }
+
+  function extractUrl(text) {
+    const m = String(text || "").match(/https?:\/\/[^\s<>)"']+/i);
+    return m ? m[0] : "";
+  }
+
   function renderSimpleMarkdown(md) {
     const lines = String(md || "").split(/\r?\n/);
     const out = [];
     let inList = false;
 
-    const formatInline = (text) =>
-      escapeHtml(text)
+    const formatInline = (text) => {
+      const tokens = [];
+      const stash = (html) => {
+        const key = `\u0000L${tokens.length}\u0000`;
+        tokens.push(html);
+        return key;
+      };
+      // Markdown links [label](https://...)
+      let work = String(text || "").replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        (_m, label, href) =>
+          stash(
+            `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} ↗</a>`
+          )
+      );
+      work = escapeHtml(work)
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/\*(.+?)\*/g, "<em>$1</em>")
-        .replace(/`(.+?)`/g, "<code>$1</code>");
+        .replace(/`(https?:\/\/[^`]+)`/g, (_m, href) =>
+          stash(`<a href="${href}" target="_blank" rel="noopener noreferrer">${href} ↗</a>`)
+        )
+        .replace(/`(.+?)`/g, "<code>$1</code>")
+        .replace(/(https?:\/\/[^\s<]+)/g, (href) => {
+          const clean = href.replace(/[.,;:!?)]+$/, "");
+          const trail = href.slice(clean.length);
+          return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean} ↗</a>${trail}`;
+        });
+      return work.replace(/\u0000L(\d+)\u0000/g, (_m, idx) => tokens[Number(idx)] || "");
+    };
 
     for (const rawLine of lines) {
       const line = rawLine.trim();
@@ -549,23 +584,24 @@
       }
 
       const labels = [
-        ["iCloud Calendar", st.connectors.icloud_calendar],
-        ["UM Canvas", st.connectors.canvas_um],
-        ["UM GitLab", st.connectors.gitlab_um],
-        ["Yahoo Mail", st.connectors.yahoo_mail],
-        ["Gmail UM", st.connectors.gmail_maastricht],
-        ["Enable Banking", st.connectors.banking_eb],
-        ["Gemini AI", st.gemini_configured],
-        ["VAPID Push", st.vapid_configured],
+        ["iCloud Calendar", st.connectors.icloud_calendar, "https://www.icloud.com/calendar/"],
+        ["UM Canvas", st.connectors.canvas_um, "https://canvas.maastrichtuniversity.nl/"],
+        ["UM GitLab", st.connectors.gitlab_um, "https://gitlab.maastrichtuniversity.nl/"],
+        ["Yahoo Mail", st.connectors.yahoo_mail, "https://mail.yahoo.com/"],
+        ["Gmail UM", st.connectors.gmail_maastricht, "https://mail.google.com/mail/u/0/#label/Maastricht"],
+        ["Enable Banking", st.connectors.banking_eb, "https://revolut.me/bogarz"],
+        ["Gemini AI", st.gemini_configured, ""],
+        ["VAPID Push", st.vapid_configured, ""],
       ];
       connectorsGrid.innerHTML = labels
-        .map(
-          ([name, ok]) =>
-            `<div class="connector-tile">
-              <span>${escapeHtml(name)}</span>
-              <span class="dot ${ok ? "dot-on" : "dot-off"}" title="${ok ? "Configured" : "Not configured"}"></span>
-            </div>`
-        )
+        .map(([name, ok, href]) => {
+          const inner = `<span>${escapeHtml(name)}${href ? ' <span class="link-arrow" aria-hidden="true">↗</span>' : ""}</span>
+              <span class="dot ${ok ? "dot-on" : "dot-off"}" title="${ok ? "Configured" : "Not configured"}"></span>`;
+          if (href) {
+            return `<a class="connector-tile connector-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+          }
+          return `<div class="connector-tile">${inner}</div>`;
+        })
         .join("");
     } catch (_err) {
       // Handled by apiFetch
@@ -643,10 +679,15 @@
       .map((ev) => {
         const startText = ev.all_day ? `${(ev.start || "").slice(0, 10)} (All day)` : (ev.start || "").slice(0, 16).replace("T", " ");
         const loc = ev.location ? ` • ${escapeHtml(ev.location)}` : "";
-        return `<div class="dash-item" style="border-left: 3px solid ${escapeHtml(ev.color || "#38bdf8")}">
-          <div class="dash-item-title">${escapeHtml(ev.summary)}</div>
-          <div class="muted small">${escapeHtml(startText)} • ${escapeHtml(ev.calendar || "")}${loc}</div>
-        </div>`;
+        const evUrl = extractUrl(ev.location) || extractUrl(ev.description) || "https://www.icloud.com/calendar/";
+        const accent = escapeHtml(ev.color || "#e28743");
+        return `<a class="dash-item dash-link" style="border-left: 3px solid ${accent}" href="${escapeHtml(evUrl)}" target="_blank" rel="noopener noreferrer">
+          <div class="dash-row">
+            <div class="dash-item-title">${escapeHtml(ev.summary)}</div>
+            <span class="link-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="muted small tabular">${escapeHtml(startText)} • ${escapeHtml(ev.calendar || "")}${loc}</div>
+        </a>`;
       })
       .join("");
   }
@@ -665,7 +706,17 @@
     dashUniBadge.textContent = `${deadlines.length} due • ${issues.length} issues`;
     dashUniMeta.textContent = `${unreadTotal} unread mail • ${(gitlab.project && gitlab.project.path) || "GitLab"}`;
 
-    const parts = [];
+    const gitlabProjUrl =
+      safeHttpUrl(gitlab.project && gitlab.project.web_url) || "https://gitlab.maastrichtuniversity.nl/";
+
+    const parts = [
+      `<div class="quick-links-row">
+        <a class="quick-link-chip" href="https://canvas.maastrichtuniversity.nl/" target="_blank" rel="noopener noreferrer">Canvas ↗</a>
+        <a class="quick-link-chip" href="${escapeHtml(gitlabProjUrl)}" target="_blank" rel="noopener noreferrer">GitLab ↗</a>
+        <a class="quick-link-chip" href="https://studentportal.maastrichtuniversity.nl/" target="_blank" rel="noopener noreferrer">UM Portal ↗</a>
+        <a class="quick-link-chip" href="https://mail.google.com/mail/u/0/#label/Maastricht" target="_blank" rel="noopener noreferrer">Gmail UM ↗</a>
+      </div>`,
+    ];
 
     parts.push("<h3>Canvas Deadlines</h3>");
     if (canvas.status === "unconfigured") {
@@ -676,12 +727,16 @@
       parts.push(
         deadlines
           .slice(0, 6)
-          .map(
-            (d) => `<div class="dash-item">
-              <div class="dash-item-title">${escapeHtml(d.title)}</div>
-              <div class="muted small">${escapeHtml(String(d.due_at || "").slice(0, 16).replace("T", " "))}${d.course ? " • " + escapeHtml(d.course) : ""}</div>
-            </div>`
-          )
+          .map((d) => {
+            const href = safeHttpUrl(d.url) || "https://canvas.maastrichtuniversity.nl/calendar";
+            return `<a class="dash-item dash-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+              <div class="dash-row">
+                <div class="dash-item-title">${escapeHtml(d.title)}</div>
+                <span class="link-arrow" aria-hidden="true">↗</span>
+              </div>
+              <div class="muted small tabular">${escapeHtml(String(d.due_at || "").slice(0, 16).replace("T", " "))}${d.course ? " • " + escapeHtml(d.course) : ""}</div>
+            </a>`;
+          })
           .join("")
       );
     }
@@ -691,12 +746,16 @@
       parts.push(
         announcements
           .slice(0, 3)
-          .map(
-            (a) => `<div class="dash-item">
-              <div class="dash-item-title">${escapeHtml(a.title)}</div>
+          .map((a) => {
+            const href = safeHttpUrl(a.url) || "https://canvas.maastrichtuniversity.nl/";
+            return `<a class="dash-item dash-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+              <div class="dash-row">
+                <div class="dash-item-title">${escapeHtml(a.title)}</div>
+                <span class="link-arrow" aria-hidden="true">↗</span>
+              </div>
               <div class="muted small">${escapeHtml((a.excerpt || "").slice(0, 120))}</div>
-            </div>`
-          )
+            </a>`;
+          })
           .join("")
       );
     }
@@ -710,30 +769,42 @@
       parts.push(
         issues
           .slice(0, 6)
-          .map(
-            (i) => `<div class="dash-item">
-              <div class="dash-item-title">#${escapeHtml(i.iid)} ${escapeHtml(i.title)}</div>
+          .map((i) => {
+            const href = safeHttpUrl(i.web_url) || gitlabProjUrl;
+            return `<a class="dash-item dash-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+              <div class="dash-row">
+                <div class="dash-item-title"><span class="tabular">#${escapeHtml(i.iid)}</span> ${escapeHtml(i.title)}</div>
+                <span class="link-arrow" aria-hidden="true">↗</span>
+              </div>
               <div class="muted small">${(i.labels || []).map(escapeHtml).join(", ") || "open"}</div>
-            </div>`
-          )
+            </a>`;
+          })
           .join("")
       );
     }
 
     parts.push(`<h3>Unread Mail (${unreadTotal})</h3>`);
     const mailBuckets = [
-      ["Maastricht", mail.maastricht_unread || []],
-      ["Gmail", mail.gmail_unread || []],
-      ["Yahoo", mail.yahoo_unread || []],
+      ["Maastricht", mail.maastricht_unread || [], "https://mail.google.com/mail/u/0/#label/Maastricht"],
+      ["Gmail", mail.gmail_unread || [], "https://mail.google.com/mail/u/0/#inbox"],
+      ["Yahoo", mail.yahoo_unread || [], "https://mail.yahoo.com/"],
     ];
     const mailRows = [];
-    for (const [label, list] of mailBuckets) {
+    for (const [label, list, baseHref] of mailBuckets) {
       for (const m of list.slice(0, 4)) {
+        const subject = m.subject || "(no subject)";
+        const href =
+          label === "Yahoo"
+            ? baseHref
+            : `https://mail.google.com/mail/u/0/#search/${encodeURIComponent(subject)}`;
         mailRows.push(
-          `<div class="dash-item">
-            <div class="dash-item-title">[${escapeHtml(label)}] ${escapeHtml(m.subject || "(no subject)")}</div>
+          `<a class="dash-item dash-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">
+            <div class="dash-row">
+              <div class="dash-item-title">[${escapeHtml(label)}] ${escapeHtml(subject)}</div>
+              <span class="link-arrow" aria-hidden="true">↗</span>
+            </div>
             <div class="muted small">${escapeHtml(m.from || "")}</div>
-          </div>`
+          </a>`
         );
       }
     }

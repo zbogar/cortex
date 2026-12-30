@@ -149,13 +149,20 @@
           <p id="push-feedback" class="feedback-text hidden" aria-live="polite"></p>
         </article>
 
-        <!-- Connector Health Card -->
+        <!-- Connector Health & Quick Links Card -->
         <article class="glass-card">
           <div class="card-header">
-            <h2>Connected Data Sources</h2>
+            <div>
+              <h2>Sources &amp; Quick Links</h2>
+              <p class="muted small">Tap any source to open it directly</p>
+            </div>
             <span id="devices-count-pill" class="pill pill-muted">0 devices</span>
           </div>
           <div id="connectors-grid" class="connectors-grid"></div>
+          <div class="quick-links-row" style="margin-top: 10px;">
+            <a class="quick-link-chip" href="https://studentportal.maastrichtuniversity.nl/" target="_blank" rel="noopener noreferrer">UM Student Portal ↗</a>
+            <a class="quick-link-chip" href="https://revolut.me/bogarz" target="_blank" rel="noopener noreferrer">revolut.me/bogarz ↗</a>
+          </div>
         </article>
       </section>
 
@@ -238,7 +245,7 @@
               <h2>Finances</h2>
               <p id="dash-fin-meta" class="muted small tabular">Enable Banking • Strictly Read-Only</p>
             </div>
-            <span class="pill pill-ok">READ-ONLY</span>
+            <a class="pill pill-ok quick-pill-link" href="https://revolut.me/bogarz" target="_blank" rel="noopener noreferrer">REVOLUT.ME ↗</a>
           </div>
           <div id="dash-bank-accounts" class="dash-list"></div>
           <div id="dash-bank-spending" class="dash-spending-bar hidden"></div>
