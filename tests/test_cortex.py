@@ -396,3 +396,118 @@ def test_phase2_approval_gated_calendar_creation_and_payment_qr(client: TestClie
     qr_body = qr_res.json()
     assert qr_body["url"] == "https://revolut.me/bogarz/eur15.5/Lunch"
     assert qr_body["qr_data_url"].startswith("data:image/png;base64,")
+
+
+def test_phase3_chat_history_fallback_and_approval_gate(client: TestClient) -> None:
+    headers = {"Authorization": "Bearer super-secret-bearer-token-2026"}
+    assert client.get("/api/chat/history").status_code == 401
+
+    # Fallback Revolut link generation without Gemini API key
+    res = client.post(
+        "/api/chat/message",
+        headers=headers,
+        json={"message": "Create a 12.5 EUR Revolut link"},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert "revolut.me/bogarz/eur12.5" in body["reply"]["content"]
+    assert "create_payment_link" in body["reply"]["tools_used"]
+
+    # History persisted
+    hist = client.get("/api/chat/history", headers=headers)
+    assert hist.status_code == 200
+    assert len(hist.json()["messages"]) == 2
+
+    # Queue an approval-gated calendar action directly via ChatService tool dispatch
+    from app.core.config import get_settings
+    from app.core.database import CortexRepository
+    from app.services.chat_service import ChatService
+
+    settings = get_settings()
+    repo = CortexRepository.from_config(db_path=settings.database_path, database_url=settings.database_url)
+    svc = ChatService()
+    proposed: list = []
+    tools_used: list = []
+    tools = svc._build_tool_dispatch(repo, proposed, tools_used)
+    propose_fn = next(fn for fn in tools if fn.__name__ == "propose_calendar_event")
+    queued = propose_fn("AI Exam Prep", "2026-12-31T10:00", "2026-12-31T11:30", "University")
+    assert queued["status"] == "awaiting_user_approval"
+    action_id = queued["action_id"]
+
+    # Approving executes ICloudCalendarConnector.create_event
+    with patch.object(
+        ICloudCalendarConnector,
+        "create_event",
+        return_value={
+            "uid": "chat-ev-1",
+            "calendar": "University",
+            "summary": "AI Exam Prep",
+            "start": "2026-12-31T10:00",
+            "end": "2026-12-31T11:30",
+        },
+    ) as mock_create:
+        approve_res = client.post(
+            "/api/chat/actions/resolve",
+            headers=headers,
+            json={"action_id": action_id, "approved": True},
+        )
+        assert approve_res.status_code == 200
+        assert approve_res.json()["status"] == "executed"
+        assert approve_res.json()["result"]["uid"] == "chat-ev-1"
+        mock_create.assert_called_once()
+
+
+def test_phase3_proactive_monitor_baseline_and_change_alert(client: TestClient) -> None:
+    from app.models.connector import ConnectorResult
+
+    cron_headers = {"Authorization": "Bearer test-cron-secret-xyz"}
+    auth_headers = {"Authorization": "Bearer super-secret-bearer-token-2026"}
+    assert client.post("/api/cron/monitor").status_code == 401
+
+    initial_canvas = ConnectorResult(
+        source="canvas_um",
+        status="ok",
+        data={
+            "announcements": [{"context_code": "course_1", "title": "Welcome", "posted_at": "2026-12-29", "excerpt": "Hi"}],
+            "upcoming": [],
+        },
+    )
+    updated_canvas = ConnectorResult(
+        source="canvas_um",
+        status="ok",
+        data={
+            "announcements": [
+                {"context_code": "course_1", "title": "Welcome", "posted_at": "2026-12-29", "excerpt": "Hi"},
+                {"context_code": "course_1", "title": "Exam Room Changed", "posted_at": "2026-12-30", "excerpt": "Room B2"},
+            ],
+            "upcoming": [],
+        },
+    )
+
+    # First run initializes baseline silently without firing a push
+    with (
+        patch.object(CanvasUMConnector, "fetch_summary", return_value=initial_canvas),
+        patch.object(PushService, "broadcast") as mock_push,
+    ):
+        r1 = client.post("/api/cron/monitor", headers=cron_headers)
+        assert r1.status_code == 200
+        assert r1.json()["baseline_initialized"] is True
+        assert r1.json()["changes_count"] == 0
+        mock_push.assert_not_called()
+
+    # Second run detects the new announcement and broadcasts a push
+    with (
+        patch.object(CanvasUMConnector, "fetch_summary", return_value=updated_canvas),
+        patch.object(PushService, "broadcast", return_value={"sent": 1, "failed": 0, "removed": 0, "total": 1, "errors": []}) as mock_push,
+    ):
+        r2 = client.post("/api/cron/monitor", headers=cron_headers)
+        assert r2.status_code == 200
+        assert r2.json()["baseline_initialized"] is False
+        assert r2.json()["changes_count"] == 1
+        assert r2.json()["push_sent"] is True
+        mock_push.assert_called_once()
+
+    st = client.get("/api/monitors/status", headers=auth_headers)
+    assert st.status_code == 200
+    assert st.json()["initialized"] is True
+    assert len(st.json()["recent_alerts"]) == 1

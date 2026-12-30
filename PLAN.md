@@ -25,9 +25,9 @@ A zero-cost, credit-card-free, 24/7 proactive personal AI assistant for iPhone b
 - [x] **University Radar (UM Canvas + `label:Maastricht` + GitLab):** upcoming deadlines, fresh announcements, unread email digest, `project-1-1` open issues.
 - [x] **Finances (Enable Banking — Read-Only):** ING (NL) + Revolut + OTP (HU) balances, 7-day spending totals & recent transactions, 1-tap `revolut.me/bogarz` payment link & QR code generator (+ SEPA QR support).
 
-## Phase 3 — Built-in Gemini AI Chat & Proactive Monitors
-- [ ] **AI Chat Tab:** Gemini function calling over live calendar, Canvas, banking, and email data, with explicit user confirmation before any write action (e.g., creating an iCloud event).
-- [ ] **Proactive Change Monitors (GitHub Actions every 30–60 min):** send targeted push notifications only when a meaningful change occurs (e.g., urgent UM Canvas announcement/grade or expected incoming bank transfer).
+## Phase 3 — Built-in Gemini AI Chat & Proactive Monitors (DONE)
+- [x] **AI Chat Tab:** Gemini function calling (`ChatService` + `ChatController`) over live iCloud Calendar, UM Canvas, GitLab, Mail, and Read-Only Banking, with server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) and offline intent fallback.
+- [x] **Proactive Change Monitors (`.github/workflows/proactive-monitors.yml` + `scripts/run_monitor_job.py`):** baseline-first change detection across UM Canvas announcements/deadlines, GitLab issues, and incoming bank transfers — pushes ONLY when a real change occurs.
 
 ## Phase 4 — UI / Design System Overhaul
 - [ ] Redesign frontend styling / component library once design plugins and visual direction are finalized.

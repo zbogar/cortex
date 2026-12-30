@@ -68,10 +68,24 @@
   const qrLink = $("qr-link");
   const qrCopyBtn = $("qr-copy-btn");
 
+  // Phase 3 Chat & Monitor elements
+  const chatMessagesEl = $("chat-messages");
+  const chatPendingEl = $("chat-pending-actions");
+  const chatForm = $("chat-form");
+  const chatInput = $("chat-input");
+  const chatSendBtn = $("chat-send-btn");
+  const chatClearBtn = $("chat-clear-btn");
+  const chatFeedback = $("chat-feedback");
+  const monitorMeta = $("monitor-meta");
+  const monitorBody = $("monitor-status-body");
+  const monitorRunBtn = $("monitor-run-btn");
+  const monitorFeedback = $("monitor-feedback");
+
   let swRegistration = null;
   let currentSubscription = null;
   let activeSlowRequests = 0;
   let dashboardLoaded = false;
+  let chatLoaded = false;
   let dashboardData = null;
   let selectedCalendarFilter = "";
   let pendingEventPayload = null;
@@ -778,8 +792,183 @@
       if (target === "dashboard" && !dashboardLoaded) {
         loadDashboard();
       }
+      if (target === "chat" && !chatLoaded) {
+        loadChatAndMonitors();
+      }
     });
   });
+
+  // --- Phase 3: AI Chat & Proactive Monitors ---
+
+  function renderChatState(messages, pendingActions) {
+    if (!chatMessagesEl) return;
+    if (!messages || !messages.length) {
+      chatMessagesEl.innerHTML =
+        '<p class="muted small">Ask Cortex about your calendar, Canvas, GitLab, unread mail, or bank balances.</p>';
+    } else {
+      chatMessagesEl.innerHTML = messages
+        .map((m) => {
+          const isUser = m.role === "user";
+          const tools =
+            !isUser && m.tools_used && m.tools_used.length
+              ? `<div class="muted small">Tools: ${escapeHtml(m.tools_used.join(", "))}</div>`
+              : "";
+          return `<div class="chat-bubble ${isUser ? "chat-user" : "chat-assistant"}">
+            ${isUser ? `<p>${escapeHtml(m.content)}</p>` : renderSimpleMarkdown(m.content)}
+            ${tools}
+          </div>`;
+        })
+        .join("");
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    if (!chatPendingEl) return;
+    if (!pendingActions || !pendingActions.length) {
+      chatPendingEl.innerHTML = "";
+      return;
+    }
+    chatPendingEl.innerHTML = pendingActions
+      .map(
+        (act) => `<div class="callout">
+          <strong>Approval Required:</strong>
+          <p class="small">${escapeHtml(act.summary)}</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm action-resolve-btn" data-id="${escapeHtml(act.action_id)}" data-approve="true">Approve</button>
+            <button type="button" class="btn btn-ghost btn-sm action-resolve-btn" data-id="${escapeHtml(act.action_id)}" data-approve="false">Reject</button>
+          </div>
+        </div>`
+      )
+      .join("");
+
+    chatPendingEl.querySelectorAll(".action-resolve-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const actionId = btn.dataset.id;
+        const approved = btn.dataset.approve === "true";
+        btn.disabled = true;
+        try {
+          const res = await apiFetch("/api/chat/actions/resolve", {
+            method: "POST",
+            body: JSON.stringify({ action_id: actionId, approved }),
+          });
+          showFeedback(chatFeedback, res.message || "Action resolved.");
+          await loadChatHistory();
+        } catch (err) {
+          showFeedback(chatFeedback, `Action error: ${err.message}`, true);
+        }
+      });
+    });
+  }
+
+  async function loadChatHistory() {
+    try {
+      const data = await apiFetch("/api/chat/history");
+      renderChatState(data.messages || [], data.pending_actions || []);
+    } catch (err) {
+      showFeedback(chatFeedback, `Chat load error: ${err.message}`, true);
+    }
+  }
+
+  function renderMonitorStatus(st) {
+    if (!monitorBody || !st) return;
+    const last = st.last_checked_at
+      ? new Date(st.last_checked_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      : "Never";
+    const c = st.tracked_counts || {};
+    monitorMeta.textContent = st.initialized ? `Last checked: ${last}` : "Baseline not initialized yet";
+    const alerts = st.recent_alerts || [];
+    const summaryHtml = `<div class="dash-item small muted">
+      Tracked: ${c.canvas_announcements || 0} Canvas announcements • ${c.canvas_deadlines || 0} deadlines • ${c.gitlab_issues || 0} GitLab issues • ${c.incoming_transfers || 0} incoming transfers
+    </div>`;
+    const alertsHtml = alerts.length
+      ? alerts
+          .slice(0, 5)
+          .map(
+            (a) => `<div class="dash-item">
+              <div class="dash-item-title">${escapeHtml((a.changes && a.changes[0] && a.changes[0].title) || "Change detected")}</div>
+              <div class="muted small">${escapeHtml(String(a.detected_at || "").slice(0, 16).replace("T", " "))} • ${(a.changes || []).length} update(s)</div>
+            </div>`
+          )
+          .join("")
+      : '<p class="muted small">No proactive alerts triggered yet (notifications only fire when a real change occurs).</p>';
+    monitorBody.innerHTML = summaryHtml + alertsHtml;
+  }
+
+  async function loadMonitorStatus() {
+    try {
+      const st = await apiFetch("/api/monitors/status");
+      renderMonitorStatus(st);
+    } catch (err) {
+      if (monitorMeta) monitorMeta.textContent = `Monitor error: ${err.message}`;
+    }
+  }
+
+  async function loadChatAndMonitors() {
+    chatLoaded = true;
+    await Promise.all([loadChatHistory(), loadMonitorStatus()]);
+  }
+
+  if (chatForm) {
+    chatForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      chatFeedback.classList.add("hidden");
+      const msg = chatInput.value.trim();
+      if (!msg) return;
+      chatSendBtn.disabled = true;
+      chatSendBtn.textContent = "…";
+      try {
+        await apiFetch("/api/chat/message", {
+          method: "POST",
+          body: JSON.stringify({ message: msg }),
+        });
+        chatInput.value = "";
+        await loadChatHistory();
+      } catch (err) {
+        showFeedback(chatFeedback, `Chat error: ${err.message}`, true);
+      } finally {
+        chatSendBtn.disabled = false;
+        chatSendBtn.textContent = "Send";
+      }
+    });
+  }
+
+  document.querySelectorAll(".chat-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (chatInput && chatForm) {
+        chatInput.value = btn.dataset.prompt || "";
+        chatForm.requestSubmit();
+      }
+    });
+  });
+
+  if (chatClearBtn) {
+    chatClearBtn.addEventListener("click", async () => {
+      await apiFetch("/api/chat/history", { method: "DELETE" }).catch(() => {});
+      renderChatState([], []);
+    });
+  }
+
+  if (monitorRunBtn) {
+    monitorRunBtn.addEventListener("click", async () => {
+      monitorFeedback.classList.add("hidden");
+      monitorRunBtn.disabled = true;
+      monitorRunBtn.textContent = "Checking…";
+      try {
+        const res = await apiFetch("/api/monitors/run?send_push=false", { method: "POST" });
+        const msg = res.baseline_initialized
+          ? "Baseline initialized silently — future runs will alert on new changes."
+          : res.changes_count > 0
+            ? `Detected ${res.changes_count} new change(s)!`
+            : "No new changes detected.";
+        showFeedback(monitorFeedback, msg);
+        await loadMonitorStatus();
+      } catch (err) {
+        showFeedback(monitorFeedback, `Check error: ${err.message}`, true);
+      } finally {
+        monitorRunBtn.disabled = false;
+        monitorRunBtn.textContent = "Check Now";
+      }
+    });
+  }
 
   if (refreshDashboardBtn) {
     refreshDashboardBtn.addEventListener("click", loadDashboard);

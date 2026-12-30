@@ -21,10 +21,13 @@ Zoli's zero-cost, credit-card-free, 24/7 proactive **iPhone PWA + Python Cloud A
   - Color-coded iCloud Calendar + filter pills + approval-gated "+ New Event" (`confirmed=true` enforced in backend & UI).
   - University Radar (UM Canvas deadlines & announcements, UM GitLab open issues, unread Maastricht/Gmail/Yahoo mail).
   - Read-Only Finances (ING / Revolut / OTP balances, 7-day spending totals, recent transactions, 1-tap `revolut.me/bogarz` & SEPA QR generator).
+- **Phase 3 (Gemini AI Chat & Proactive Monitors) — DONE (11/11 tests passing):**
+  - `ChatService` (`app/services/chat_service.py`) + `MonitorService` (`app/services/monitor_service.py`) + `ChatController` (`app/controllers/chat_controller.py`, `/api/chat/*`, `/api/monitors/*`, `/api/cron/monitor`) + `app/models/chat.py`.
+  - Gemini function calling over live connectors + strict server-side approval queue (`propose_calendar_event` -> Approve/Reject UI) + offline intent fallback when `GEMINI_API_KEY` is unset.
+  - Proactive hourly change monitor (`.github/workflows/proactive-monitors.yml` + `scripts/run_monitor_job.py`): silent baseline on first run, pushes ONLY on new Canvas announcements/deadlines, GitLab issues, or incoming bank credits.
 - **Next Steps:**
-  1. **Phase 3:** Built-in Gemini AI Chat with function calling (approval-gated actions) & proactive change monitors.
-  2. **0 Ft Cloud Deploy:** Supabase/Neon `DATABASE_URL` + Render Free backend + Vercel/Cloudflare Pages `app/views/` + GitHub Secrets.
-  3. **Phase 4 (Deferred):** Styling/CSS overhaul after installing UI/design plugins (do NOT spend time reworking CSS until requested).
+  1. **0 Ft Cloud Deploy:** Supabase/Neon `DATABASE_URL` + Render Free backend + Vercel/Cloudflare Pages `app/views/` + GitHub Secrets + optional free `GEMINI_API_KEY`.
+  2. **Phase 4 (Deferred):** Styling/CSS overhaul after installing UI/design plugins (do NOT spend time reworking CSS until requested).
 
 ## Architecture & Stack
 - **Backend / API & AI (OOP MVC):** Python 3.12 (`app/main.py` — FastAPI + `google-genai` + `pywebpush` VAPID + `psycopg` 3 / SQLite)

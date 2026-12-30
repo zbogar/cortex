@@ -1,0 +1,59 @@
+name: Proactive Change Monitors
+
+on:
+  schedule:
+    # Check every hour during daytime (07:00-22:00 UTC) for Canvas, GitLab, and incoming bank transfers
+    - cron: "0 7-22 * * *"
+  workflow_dispatch:
+    inputs:
+      send_push:
+        description: "Send Web Push notification on detected changes?"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  proactive-monitors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Proactive Change Monitor
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          API_TOKEN: ${{ secrets.API_TOKEN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_TIMEZONE: Europe/Amsterdam
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          CANVAS_URL: ${{ secrets.CANVAS_URL }}
+          CANVAS_TOKEN: ${{ secrets.CANVAS_TOKEN }}
+          CANVAS_ICS_URL: ${{ secrets.CANVAS_ICS_URL }}
+          GITLAB_URL: ${{ secrets.GITLAB_URL }}
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+          GITLAB_DEFAULT_PROJECT: ${{ secrets.GITLAB_DEFAULT_PROJECT }}
+          ENABLE_BANKING_APP_ID: ${{ secrets.ENABLE_BANKING_APP_ID }}
+          ENABLE_BANKING_PRIVATE_KEY_PEM: ${{ secrets.ENABLE_BANKING_PRIVATE_KEY_PEM }}
+          ENABLE_BANKING_SESSIONS_JSON: ${{ secrets.ENABLE_BANKING_SESSIONS_JSON }}
+        run: |
+          if [ "${{ inputs.send_push }}" = "false" ]; then
+            python scripts/run_monitor_job.py --mode auto --no-push
+          else
+            python scripts/run_monitor_job.py --mode auto
+          fi

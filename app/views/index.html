@@ -244,14 +244,49 @@
         </article>
       </section>
 
-      <!-- Tab 3: AI Chat Preview (Phase 3) -->
+      <!-- Tab 3: Built-in Gemini AI Chat & Proactive Monitors (Phase 3) -->
       <section id="tab-chat" class="tab-panel hidden">
         <article class="glass-card">
-          <h2>Gemini AI Chat — Phase 3</h2>
-          <p class="muted">
-            Coming in Phase 3: ask live questions across your calendar, university deadlines, emails, and
-            spending, and trigger approval-gated actions such as creating iCloud events or proactive monitors.
-          </p>
+          <div class="card-header">
+            <div>
+              <h2>Cortex AI Chat</h2>
+              <p class="muted small">Live tools • Approval-gated writes</p>
+            </div>
+            <button id="chat-clear-btn" class="btn btn-ghost btn-sm">Clear</button>
+          </div>
+
+          <div class="pill-row">
+            <button type="button" class="cal-pill chat-chip" data-prompt="What is on my calendar this week?">Calendar</button>
+            <button type="button" class="cal-pill chat-chip" data-prompt="Any upcoming Canvas deadlines or GitLab issues?">University</button>
+            <button type="button" class="cal-pill chat-chip" data-prompt="Check my bank balances">Balances</button>
+            <button type="button" class="cal-pill chat-chip" data-prompt="Create a 10 EUR Revolut link">€10 Revolut</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages">
+            <p class="muted small">Ask Cortex about your calendar, Canvas, GitLab, mail, or balances.</p>
+          </div>
+
+          <div id="chat-pending-actions" class="dash-list"></div>
+
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input id="chat-input" type="text" placeholder="Ask Cortex anything…" required />
+            <button id="chat-send-btn" type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+          <p id="chat-feedback" class="feedback-text hidden"></p>
+        </article>
+
+        <article class="glass-card">
+          <div class="card-header">
+            <div>
+              <h2>Proactive Change Monitors</h2>
+              <p id="monitor-meta" class="muted small">Canvas • GitLab • Incoming transfers</p>
+            </div>
+            <button id="monitor-run-btn" class="btn btn-secondary btn-sm">Check Now</button>
+          </div>
+          <div id="monitor-status-body" class="dash-list">
+            <p class="muted small">Loading monitor status…</p>
+          </div>
+          <p id="monitor-feedback" class="feedback-text hidden"></p>
         </article>
       </section>
     </main>

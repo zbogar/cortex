@@ -501,3 +501,11 @@ input:focus {
 .dash-divider { border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 14px 0; }
 .qr-result { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
 .qr-img { width: 180px; height: 180px; border-radius: 8px; background: #fff; padding: 6px; }
+
+/* Phase 3 minimal chat helpers */
+.chat-messages { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; margin: 10px 0; }
+.chat-bubble { padding: 8px 12px; border-radius: 10px; font-size: 0.9rem; max-width: 92%; }
+.chat-user { align-self: flex-end; background: rgba(56,189,248,0.2); }
+.chat-assistant { align-self: flex-start; background: rgba(255,255,255,0.05); }
+.chat-form { display: flex; gap: 8px; margin-top: 8px; }
+.chat-form input { flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.25); color: inherit; }
