@@ -43,10 +43,10 @@ uvicorn app.main:app --reload --port 8000
 
 Open `http://localhost:8000` in your browser and sign in with your `API_TOKEN`.
 
-Run the automated test suite:
+Run the automated test suite with coverage (enforced at **≥ 85%** by `.github/workflows/ci.yml`):
 
 ```powershell
-pytest -v
+pytest -v --cov=app --cov-report=term-missing --cov-fail-under=85
 ```
 
 ## Zero-Cost Cloud Deployment
